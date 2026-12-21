@@ -193,12 +193,6 @@ export default function Home() {
                   STIKes - Lentera ASA
                 </p>
               </div>
-              <Link
-                href="/galeri"
-                className="inline-flex w-fit items-center gap-2 border-b border-[#205f97] pb-1 text-xs font-bold text-[#205f97] hover:text-[#315584]"
-              >
-                Buka galeri lengkap <span aria-hidden="true">→</span>
-              </Link>
             </div>
 
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -230,12 +224,6 @@ export default function Home() {
                     <h3 className="mt-2 text-base font-bold leading-snug text-[#17344f]">
                       {activity.title}
                     </h3>
-                    <Link
-                      href="/galeri"
-                      className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-[#205f97] hover:text-[#315584]"
-                    >
-                      Lihat dokumentasi <span aria-hidden="true">→</span>
-                    </Link>
                   </div>
                 </article>
               ))}

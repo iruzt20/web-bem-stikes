@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Halaman yang disembunyikan (diarsipkan, tidak ikut lint)
+    "arsip/**",
   ]),
 ]);
 

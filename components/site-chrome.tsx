@@ -7,9 +7,9 @@ const navigationItems = [
   { label: "Beranda", href: "/" },
   { label: "Kalender", href: "/kegiatan" },
   { label: "Karya", href: "/karya" },
-  { label: "Struktur", href: "/struktur" },
-  { label: "Dokumen", href: "/dokumen" },
-  { label: "Galeri", href: "/galeri" },
+  // { label: "Struktur", href: "/struktur" },
+  // { label: "Dokumen", href: "/dokumen" },
+  // { label: "Galeri", href: "/galeri" },
   { label: "Aspirasi", href: "/aspirasi" },
   { label: "Konsultasi", href: "/konsultasi" },
 ];
