@@ -24,3 +24,8 @@ Acuan: PRD v1.0 dan dokumen System Design (Phase 3). `TECH_STACK.md` hanya draf,
 - Satu langkah, satu commit. Jangan commit atau push tanpa diminta.
 - Teks antarmuka berbahasa Indonesia, palet biru yang sudah ada.
 - Perintah Supabase CLI ke database jauh wajib memakai --remote (bawaan CLI menarget Docker lokal); jangan jalankan terhadap project produksi sebelum tahap 6.
+
+## Dokumen kerja Phase 4 (ditambahkan di 3.9)
+- Aturan kerja agen: baca `docs/AGENT.md` sebelum mengerjakan apa pun.
+- Rencana tugas dan gerbang: `docs/PHASE4_PLAN.md`; kerjakan satu tugas per sesi, catat di `docs/PROGRESS.md`.
+- Sumber kebenaran: `docs/PRD.md` dan `docs/SYSTEM_DESIGN.md`; pengujian RLS: `docs/UJI_RLS.md`.
