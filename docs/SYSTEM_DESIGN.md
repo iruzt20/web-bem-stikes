@@ -1,446 +1,445 @@
-# System Design (versi kerja untuk pengembangan)
+# System Design (working version for development)
 
-Turunan dari "System Design v0.1 — Aplikasi Web BEM" per 21 Des 2026, sudah disesuaikan dengan keputusan terbaru. Kata "saya" dan "Anda" di dokumen ini berasal dari percakapan vendor dengan pemilik proyek (Iruz); bacalah sebagai "vendor" dan "manusia". Bila ada pertentangan: tabel **Perubahan sejak v0.1** di bawah menang atas isi lain, dan `docs/PRD.md` menang atas dokumen ini untuk perilaku produk.
+Derived from "System Design v0.1 — BEM Web Application" as of 21 Dec 2026, adjusted to the latest decisions. The words "I" and "you" in this document come from the conversation between the vendor and the project owner (Iruz); read them as "the vendor" and "the human". If there is a conflict: the **Changes since v0.1** table below prevails over other content, and `docs/PRD.md` prevails over this document for product behavior.
 
-## Keadaan basis data saat ini (project testing)
+## Current database state (testing project)
 
-Hasil migrasi `0001` (baseline halaman aktif) dan `0002` (grant `is_admin` ke `anon`). Skema ini **masih bentuk lama** dan harus diubah oleh migrasi baru sesuai rancangan di bawah.
+Result of migrations `0001` (baseline of active pages) and `0002` (grant of `is_admin` to `anon`). This schema is **still in the old form** and must be changed by new migrations according to the design below.
 
-| Objek | Keadaan sekarang | Yang harus terjadi |
+| Object | Current state | What must happen |
 | --- | --- | --- |
-| `profiles` | kolom `id`, `display_name`, `role` (check `student` atau `admin`), `created_at`; 0 baris | role empat nilai, `email`, `nama_lengkap`, `ormawa_id`, `updated_at`, trigger pembuat profil (tahap 2) |
-| `calendar_events` | `id` text, `event_date` date, `event_time` text, `title`, `category`, `description`, `created_by`; 4 baris `[CONTOH]` | `id` uuid, `event_start` dan `event_end` timestamptz, lokasi, penyelenggara (tahap 3, kalender) |
-| `works` | `title`, `author_name`, `author_email`, `category`, `file_path`, status `pending` `approved` `rejected`, `admin_note`; 2 baris `[CONTOH]`; insert terbuka untuk anon | struktur baru tanpa data pribadi teks biasa, login wajib, bucket baru (tahap 3, karya) |
-| `aspirations` | `author_name`, `anonymous`, `category`, `target_unit`, `message`, status `pending` `approved` `rejected`; 2 baris `[CONTOH]`; insert terbuka | dipisah menjadi `aspirations` dan `aspiration_senders` (tahap 3, aspirasi) |
-| Bucket | `works-files` privat, 5 MB, unggah terbuka untuk anon | bucket `karya` dan `konsultasi` privat; `works-files` dilepas di tahap 4 |
-| Fungsi | `is_admin()` (role `admin`), dapat dieksekusi `anon` dan `authenticated` | wrapper sementara (`pengurus_bem` atau `super_admin`), dihapus di tahap 4 |
-| Belum ada | `ormawa`, `categories`, `signup_email_domains`, `consultations`, `consultation_events`, semua RPC | dibuat bertahap di Phase 4 |
+| `profiles` | columns `id`, `display_name`, `role` (check `student` or `admin`), `created_at`; 0 rows | four-value role, `email`, `nama_lengkap`, `ormawa_id`, `updated_at`, profile-creating trigger (stage 2) |
+| `calendar_events` | `id` text, `event_date` date, `event_time` text, `title`, `category`, `description`, `created_by`; 4 `[CONTOH]` rows | `id` uuid, `event_start` and `event_end` timestamptz, location, organizer (stage 3, calendar) |
+| `works` | `title`, `author_name`, `author_email`, `category`, `file_path`, status `pending` `approved` `rejected`, `admin_note`; 2 `[CONTOH]` rows; insert open to anon | new structure without plain-text personal data, login required, new bucket (stage 3, works) |
+| `aspirations` | `author_name`, `anonymous`, `category`, `target_unit`, `message`, status `pending` `approved` `rejected`; 2 `[CONTOH]` rows; insert open | split into `aspirations` and `aspiration_senders` (stage 3, aspirations) |
+| Bucket | `works-files` private, 5 MB, upload open to anon | private buckets `karya` and `konsultasi`; `works-files` released in stage 4 |
+| Function | `is_admin()` (role `admin`), executable by `anon` and `authenticated` | temporary wrapper (`pengurus_bem` or `super_admin`), removed in stage 4 |
+| Not yet existing | `ormawa`, `categories`, `signup_email_domains`, `consultations`, `consultation_events`, all RPCs | created step by step in Phase 4 |
 
-Data di project testing hanya `[CONTOH]` dan boleh dibangun ulang. Tabel `works`, `aspirations`, dan `calendar_events` di **produksi** tetap dipertahankan sampai tahap 6 (dipindah ke schema `arsip_lama`), jadi migrasi harus bisa dijalankan di database kosong maupun di database yang masih berisi skema lama.
+The data in the testing project is only `[CONTOH]` and may be rebuilt. The tables `works`, `aspirations`, and `calendar_events` in **production** are kept until stage 6 (moved to schema `arsip_lama`), so migrations must run both on an empty database and on one still containing the old schema.
 
-## Perubahan sejak v0.1
+## Changes since v0.1
 
-| No | Topik | Ketentuan yang berlaku |
+| No | Topic | Provision in force |
 | --- | --- | --- |
-| 1 | Nama tabel domain | `signup_email_domains` (bukan `allowed_email_domains`); `events` di dokumen sama dengan `calendar_events` di kode |
-| 2 | Variabel env | `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`; tidak ada kunci lain di klien |
-| 3 | Unggah file | Lewat Route Handler, maks. 3 MB; batas Vercel Hobby 4,5 MB sudah diverifikasi |
-| 4 | Storage | Hanya Supabase Storage; Cloudflare R2 tidak dipakai |
-| 5 | Domain email | Daftar fleksibel di `signup_email_domains` (kampus, `utb-univ.ac.id`, `gmail.com`); CAPTCHA wajib saat pendaftaran |
-| 6 | Email | Resend nonaktif; email autentikasi lewat SMTP Gmail (500 per hari), batas email Supabase 30 per jam dapat diubah di dashboard |
-| 7 | Hosting | Vercel Hobby; Production Branch `main`, pekerjaan di `migrasi-b` menjadi Preview (butuh login Vercel); tanpa fitur khusus Vercel |
-| 8 | Role | `profiles.role` bertipe `text` dengan check, bukan enum |
-| 9 | Pelaksana | Phase 4 dikerjakan Claude Code; aturan kerjanya di `docs/AGENT.md`, urutannya di `docs/PHASE4_PLAN.md` |
+| 1 | Domain table name | `signup_email_domains` (not `allowed_email_domains`); `events` in this document is the same as `calendar_events` in code |
+| 2 | Env variables | `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`; no other keys on the client |
+| 3 | File upload | Through a Route Handler, max. 3 MB; the Vercel Hobby 4.5 MB limit has been verified |
+| 4 | Storage | Supabase Storage only; Cloudflare R2 is not used |
+| 5 | Email domain | Flexible list in `signup_email_domains` (campus, `utb-univ.ac.id`, `gmail.com`); CAPTCHA required at sign-up |
+| 6 | Email | Resend disabled; auth email through Gmail SMTP (500 per day), the Supabase email limit of 30 per hour can be changed in the dashboard |
+| 7 | Hosting | Vercel Hobby; Production Branch `main`, work on `migrasi-b` becomes a Preview (requires Vercel login); no Vercel-specific features |
+| 8 | Role | `profiles.role` is of type `text` with a check, not an enum |
+| 9 | Executor | Phase 4 is done by Claude Code; its working rules are in `docs/AGENT.md`, its order in `docs/PHASE4_PLAN.md` |
 
-## Ringkasan keputusan
+## Summary of decisions
 
-Next.js 16 di Vercel melayani tampilan dan API, Supabase menyimpan akun, data, dan file; semua aturan akses ditegakkan di database lewat RLS dan fungsi atomik, bukan hanya di UI.
+Next.js 16 on Vercel serves the UI and API, Supabase stores accounts, data, and files; all access rules are enforced in the database through RLS and atomic functions, not only in the UI.
 
-1. **Satu jalur tulis.** Semua perubahan data lewat Route Handler `/api/*` yang memanggil fungsi database (RPC). Klien tidak punya hak tulis langsung pada tabel konsultasi, aspirasi, dan hasil review.
-2. **Tanpa service role key di aplikasi.** Semua query memakai sesi pengguna, jadi RLS selalu berlaku dan satu kebocoran key tidak membuka seluruh data.
-3. **Anonimitas aspirasi di struktur data.** Identitas pengirim ada di tabel terpisah yang tidak punya policy baca untuk Pengurus BEM maupun Super Admin.
-4. **Review konsultasi atomik.** Status dan reviewer berubah lewat satu `UPDATE` bersyarat dalam fungsi database, sehingga dua klik bersamaan tidak bisa sama-sama berhasil.
-5. **File di dua bucket privat** (`karya`, `konsultasi`), diakses lewat signed URL berumur pendek. File tidak pernah ditimpa.
-6. **Domain email dibatasi di database** lewat tabel `signup_email_domains` dan Before User Created hook, jadi perubahan domain yang boleh mendaftar cukup mengubah data.
-7. **Sesi login** lewat `@supabase/ssr` dan `proxy.ts` (nama baru `middleware.ts` di Next.js 16).
+1. **One write path.** All data changes go through Route Handlers `/api/*` that call database functions (RPC). The client has no direct write rights on the consultation, aspiration, and review-result tables.
+2. **No service role key in the application.** All queries use the user session, so RLS always applies and one leaked key does not open all data.
+3. **Aspiration anonymity in the data structure.** The sender's identity is in a separate table that has no read policy for BEM Officers or the Super Admin.
+4. **Atomic consultation review.** Status and reviewer change through a single conditional `UPDATE` inside a database function, so two simultaneous clicks cannot both succeed.
+5. **Files in two private buckets** (`karya`, `konsultasi`), accessed through short-lived signed URLs. Files are never overwritten.
+6. **Email domains restricted in the database** through table `signup_email_domains` and the Before User Created hook, so changing which domains may register only requires changing data.
+7. **Login session** through `@supabase/ssr` and `proxy.ts` (the new name of `middleware.ts` in Next.js 16).
 
-**Perubahan dari yang saya sampaikan sebelumnya**
+**Changes from what I stated earlier**
 
-- **Unggah file lewat Route Handler**, bukan langsung dari browser. Batas 3 MB muat di batas request hosting gratis (diverifikasi 21 Des: batas 4,5 MB per request), dan server bisa memeriksa isi file sebelum disimpan.
-- **Edit karya yang Ditolak** mengembalikan status ke Menunggu agar ditinjau ulang. Ini melengkapi asumsi PRD bahwa karya Ditolak hanya bisa dikirim baru.
-- **Retensi sejak submit** berisiko menghapus file item yang masih berjalan; usulan penanganannya ada di bagian Risiko.
+- **File upload through a Route Handler**, not directly from the browser. The 3 MB limit fits within the free hosting's request limit (verified 21 Dec: 4.5 MB per request limit), and the server can check file content before it is stored.
+- **Editing a Rejected work** returns its status to Waiting so it is reviewed again. This complements the PRD assumption that a Rejected work can only be sent as new.
+- **Retention counted from submit** risks deleting files of items still in progress; a proposed handling is in the Risks section.
 
+## System architecture
 
-## Arsitektur sistem
+The browser talks only to Next.js, and Next.js talks to Supabase using the user session, so RLS in Postgres applies to every query.
 
-Browser hanya berbicara dengan Next.js, dan Next.js berbicara dengan Supabase memakai sesi pengguna, sehingga RLS di Postgres berlaku pada setiap query.
+`proxy.ts` refreshes the session on every request. Server Components read data and create file signed URLs; Route Handlers write data, receive uploads, and check file content before it is stored. The only environment variables used are `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`; both are safe to appear in the browser because actual access is guarded by RLS.
 
-`proxy.ts` menyegarkan sesi di setiap request. Server Components membaca data dan membuat signed URL file; Route Handlers menulis data, menerima unggahan, dan memeriksa isi file sebelum disimpan. Environment variable yang dipakai hanya `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`; keduanya aman tampil di browser karena akses sebenarnya dijaga RLS.
+## Technical decisions and alternatives
 
-## Keputusan teknis dan alternatif
+Each choice below was chosen because it is the simplest and safest for a developer who has never deployed from scratch, with limited time.
 
-Setiap pilihan di bawah dipilih karena paling sederhana dan paling aman untuk pengembang yang belum pernah men-deploy dari nol, dengan waktu terbatas.
-
-| Keputusan | Dipilih | Alternatif yang ditolak | Alasan |
+| Decision | Chosen | Rejected alternative | Reason |
 | --- | --- | --- | --- |
-| Akses data | Query dengan sesi pengguna + RLS | Query dengan service role key di server | Satu kesalahan kode tidak membuka seluruh data; tidak ada key sakti yang bisa bocor |
-| Aksi kritis (review, resubmit, aspirasi) | Fungsi database (RPC) atomik | Beberapa query berurutan dari Next.js | Kondisi balapan hilang dan aturan tidak bisa dilewati lewat API |
-| Mekanisme tulis | Route Handler `/api/*` | Server Actions | Bisa diuji dengan Postman, sesuai kebiasaan Anda; biaya kode sedikit lebih besar |
-| Unggah file | Lewat Route Handler (maks. 3 MB) | Langsung dari browser ke Storage | Server dapat memeriksa isi file; tidak ada file yatim bila database gagal |
-| Bucket file | Dua bucket privat + signed URL | Bucket publik untuk karya | Karya yang belum disetujui tidak boleh terjangkau lewat URL |
-| Pembatasan domain | Before User Created hook + tabel domain | Cek hanya di form | Cek di form mudah dilewati dengan memanggil API Auth langsung |
-| Rate limit | Hitungan per akun per hari di fungsi database | Layanan rate limit eksternal | Semua pengirim sudah login; tanpa akun, key, atau biaya tambahan |
-| Role | Kolom `role` di `profiles` | Custom claim di JWT | Perubahan role langsung berlaku tanpa menunggu token baru |
+| Data access | Queries with user session + RLS | Queries with service role key on the server | One code mistake does not open all data; there is no master key that can leak |
+| Critical actions (review, resubmit, aspiration) | Atomic database functions (RPC) | Several sequential queries from Next.js | Race conditions disappear and rules cannot be bypassed through the API |
+| Write mechanism | Route Handler `/api/*` | Server Actions | Can be tested with Postman, matching your habit; slightly more code |
+| File upload | Through a Route Handler (max. 3 MB) | Directly from the browser to Storage | The server can check file content; no orphan files if the database fails |
+| File buckets | Two private buckets + signed URL | Public bucket for works | Unapproved works must not be reachable by URL |
+| Domain restriction | Before User Created hook + domain table | Check only in the form | A form check is easily bypassed by calling the Auth API directly |
+| Rate limit | Per-account daily count in a database function | External rate limit service | All submitters are already logged in; no extra account, key, or cost |
+| Role | `role` column in `profiles` | Custom claim in the JWT | A role change takes effect immediately without waiting for a new token |
 
-**Konsekuensi yang perlu diketahui**
+**Consequences to know**
 
-- Route Handler untuk unggahan memakan sumber daya Vercel dan terikat batas ukuran request (batas Hobby 4,5 MB; file maks. 3 MB muat).
-- Dengan RLS, kesalahan policy berdampak langsung ke keamanan, sehingga setiap policy punya pengujian di fase testing (AC-03, AC-12, AC-20).
-- Fungsi database lebih sulit di-debug daripada kode TypeScript; error dikembalikan dengan kode yang jelas dan dicatat di log.
+- The Route Handler for uploads consumes Vercel resources and is bound by the request size limit (Hobby limit 4.5 MB; a file of max. 3 MB fits).
+- With RLS, a policy mistake directly affects security, so every policy has tests in the testing phase (AC-03, AC-12, AC-20).
+- Database functions are harder to debug than TypeScript code; errors are returned with clear codes and logged.
 
-## Model data
+## Data model
 
-Sepuluh tabel aplikasi, sembilan di antaranya digambar; satu-satunya hubungan yang sengaja disembunyikan dari pengurus adalah antara aspirasi dan pengirimnya.
+Ten application tables, nine of which are drawn; the only relationship deliberately hidden from officers is the one between an aspiration and its sender.
 
-`aspirations` dan `aspiration_senders` dipisah agar pengurus BEM dapat membaca isi aspirasi tanpa pernah memiliki jalur ke identitas pengirim. Tabel `signup_email_domains` (daftar domain email yang boleh mendaftar) tidak digambar karena berdiri sendiri.
+`aspirations` and `aspiration_senders` are separated so BEM officers can read aspiration content without ever having a path to the sender's identity. Table `signup_email_domains` (the list of email domains allowed to register) is not drawn because it stands alone.
 
-## Skema tabel
+## Table schema
 
-Semua tabel memakai kunci `uuid` acak (bukan berurutan) dan waktu `timestamptz`; tampilan memakai zona WIB (Asia/Jakarta). Kolom `id`, `created_at`, `updated_at` ada di setiap tabel kecuali dicatat lain.
+All tables use random `uuid` keys (not sequential) and `timestamptz` time; display uses the WIB zone (Asia/Jakarta). Columns `id`, `created_at`, `updated_at` exist in every table unless noted otherwise.
 
-| Tabel | Kolom penting | Aturan |
+| Table | Important columns | Rules |
 | --- | --- | --- |
-| `signup_email_domains` | `domain` unik, `aktif` | Berisi domain yang boleh mendaftar (kampus, `utb-univ.ac.id` untuk uji, `gmail.com`); diubah lewat baris data, tanpa mengubah kode |
-| `ormawa` | `nama`, `kode` unik, `aktif` | Berisi 13 ormawa dan satu baris BEM (untuk penyelenggara kegiatan) |
-| `profiles` | `id` (= `auth.users.id`), `email`, `nama_lengkap`, `role`, `ormawa_id` | `role` salah satu dari mahasiswa, pengurus_ormawa, pengurus_bem, super_admin; `pengurus_ormawa` wajib punya `ormawa_id`; dibuat otomatis oleh trigger saat akun baru, role awal mahasiswa |
-| `categories` | `jenis` (konsultasi atau karya), `nama`, `aktif` | Diisi awal: konsultasi = proposal, LPJ, surat; karya = puisi, ilustrasi gambar |
-| `events` | `judul`, `deskripsi`, `event_start`, `event_end`, `lokasi`, `penyelenggara_id`, `dibuat_oleh` | `event_end` boleh kosong; bila terisi tidak boleh sebelum `event_start` (check constraint). Keduanya `timestamptz`, tampil dalam WIB |
-| `works` | `pengunggah_id`, `judul`, `deskripsi`, `category_id`, `kontributor`, `isi_puisi`, `media_path`, `status`, `alasan_penolakan`, `reviewed_by`, `reviewed_at` | `status`: menunggu, disetujui, ditolak; ilustrasi wajib `media_path`, puisi wajib `isi_puisi` (maks. 5.000 karakter); `media_path` pada puisi adalah gambar sampul opsional |
-| `aspirations` | `isi`, `status`, `tanggapan`, `ditanggapi_oleh` | `status`: diterima, diproses, selesai, spam, ditolak; tidak ada kolom pengirim |
-| `aspiration_senders` | `aspiration_id` (kunci utama), `user_id` | Tanpa `created_at` agar waktu tidak bisa dicocokkan dengan `aspirations` |
-| `consultations` | `ormawa_id`, `pengaju_id`, `category_id`, `judul`, `deskripsi`, `status`, `reviewer_id`, `resubmit_count`, `terkunci`, `submitted_at` | `status`: submitted, review, approved, rejected; `resubmit_count` antara 0 dan 3; `terkunci` menjadi benar saat approved atau saat rejected dengan `resubmit_count` = 3; `submitted_at` tidak berubah saat resubmit |
-| `consultation_events` | `consultation_id`, `jenis`, `aktor_id`, `status_setelah`, `catatan`, `file_path`, `file_nama`, `file_ukuran`, `file_role`, `file_dihapus_at` | Hanya bisa ditambah, tidak pernah diubah atau dihapus oleh klien; `jenis`: submitted, review_dimulai, approved, rejected, resubmitted, reviewer_dilepas; `file_role`: ormawa atau bem; `file_dihapus_at` diisi saat file dibersihkan, baris riwayat tetap |
+| `signup_email_domains` | unique `domain`, `aktif` | Contains the domains allowed to register (campus, `utb-univ.ac.id` for testing, `gmail.com`); changed through data rows, without changing code |
+| `ormawa` | `nama`, unique `kode`, `aktif` | Contains 13 ormawa and one BEM row (for event organizers) |
+| `profiles` | `id` (= `auth.users.id`), `email`, `nama_lengkap`, `role`, `ormawa_id` | `role` is one of mahasiswa, pengurus_ormawa, pengurus_bem, super_admin; `pengurus_ormawa` must have `ormawa_id`; created automatically by a trigger on a new account, initial role mahasiswa |
+| `categories` | `jenis` (konsultasi or karya), `nama`, `aktif` | Initial contents: konsultasi = proposal, LPJ, surat; karya = puisi, ilustrasi gambar |
+| `events` | `judul`, `deskripsi`, `event_start`, `event_end`, `lokasi`, `penyelenggara_id`, `dibuat_oleh` | `event_end` may be empty; if filled it must not be before `event_start` (check constraint). Both are `timestamptz`, displayed in WIB |
+| `works` | `pengunggah_id`, `judul`, `deskripsi`, `category_id`, `kontributor`, `isi_puisi`, `media_path`, `status`, `alasan_penolakan`, `reviewed_by`, `reviewed_at` | `status`: menunggu, disetujui, ditolak; an illustration requires `media_path`, a poem requires `isi_puisi` (max. 5,000 characters); `media_path` on a poem is an optional cover image |
+| `aspirations` | `isi`, `status`, `tanggapan`, `ditanggapi_oleh` | `status`: diterima, diproses, selesai, spam, ditolak; no sender column |
+| `aspiration_senders` | `aspiration_id` (primary key), `user_id` | No `created_at` so the time cannot be matched with `aspirations` |
+| `consultations` | `ormawa_id`, `pengaju_id`, `category_id`, `judul`, `deskripsi`, `status`, `reviewer_id`, `resubmit_count`, `terkunci`, `submitted_at` | `status`: submitted, review, approved, rejected; `resubmit_count` between 0 and 3; `terkunci` becomes true on approved or on rejected with `resubmit_count` = 3; `submitted_at` does not change on resubmit |
+| `consultation_events` | `consultation_id`, `jenis`, `aktor_id`, `status_setelah`, `catatan`, `file_path`, `file_nama`, `file_ukuran`, `file_role`, `file_dihapus_at` | Append-only, never changed or deleted by the client; `jenis`: submitted, review_dimulai, approved, rejected, resubmitted, reviewer_dilepas; `file_role`: ormawa or bem; `file_dihapus_at` is filled when the file is cleaned up, the history row stays |
 
-**Indeks:** `consultations (ormawa_id, status)`, `consultations (status, submitted_at)`, `consultation_events (consultation_id, created_at)`, `works (status, created_at)`, `aspirations (status, created_at)`, `aspiration_senders (user_id)`, `events (``event_start``)`.
+**Indexes:** `consultations (ormawa_id, status)`, `consultations (status, submitted_at)`, `consultation_events (consultation_id, created_at)`, `works (status, created_at)`, `aspirations (status, created_at)`, `aspiration_senders (user_id)`, `events (event_start)`.
 
-**Migrasi:** setiap perubahan skema ditulis sebagai file SQL berurutan di repo dan dijalankan berurutan; tidak ada perubahan lewat klik di dashboard tanpa file SQL-nya.
+**Migrations:** every schema change is written as a sequential SQL file in the repo and run in order; no changes by clicking in the dashboard without the SQL file.
 
-## Autentikasi dan otorisasi
+## Authentication and authorization
 
-Login memakai email dan password Supabase Auth; hak akses ditentukan kolom `role` di `profiles` dan ditegakkan RLS, bukan hanya disembunyikan di menu.
+Login uses Supabase Auth email and password; access rights are determined by the `role` column in `profiles` and enforced by RLS, not merely hidden in menus.
 
-**Alur akun**
+**Account flow**
 
-1. Mahasiswa mendaftar dengan email kampus. Before User Created hook memeriksa domain terhadap `signup_email_domains` dan menolak domain lain, termasuk bila API Auth dipanggil langsung.
-2. Supabase mengirim email verifikasi (konfirmasi email wajib aktif, lewat SMTP eksternal).
-3. Trigger membuat baris `profiles` dengan role mahasiswa.
-4. Super Admin menaikkan role lewat halaman admin (fungsi `ubah_role`) dan mengisi ormawa untuk Pengurus Ormawa. Super Admin pertama dibuat vendor lewat SQL.
+1. A student registers with a campus email. The Before User Created hook checks the domain against `signup_email_domains` and rejects other domains, including when the Auth API is called directly.
+2. Supabase sends a verification email (email confirmation must be on, through external SMTP).
+3. A trigger creates the `profiles` row with role mahasiswa.
+4. The Super Admin raises the role through the admin page (function `ubah_role`) and fills in the ormawa for Ormawa Officers. The first Super Admin is created by the vendor via SQL.
 
-**Sesi.** `proxy.ts` memanggil `getClaims()` di setiap request untuk memverifikasi dan menyegarkan token. Kode server tidak pernah memakai `getSession()` sebagai bukti identitas.
+**Session.** `proxy.ts` calls `getClaims()` on every request to verify and refresh the token. Server code never uses `getSession()` as proof of identity.
 
-**Fungsi bantu.** `app_role()` dan `app_ormawa()` membaca `profiles` dengan hak pemilik (`security definer`, `search_path` dikunci) agar policy tidak saling memanggil tanpa akhir.
+**Helper functions.** `app_role()` and `app_ormawa()` read `profiles` with the owner's rights (`security definer`, `search_path` locked) so policies do not call each other endlessly.
 
-**Matriks akses** (S = baca, I = tambah, U = ubah, D = hapus, RPC = hanya lewat fungsi database, tanda hubung = tidak ada akses)
+**Access matrix** (S = read, I = insert, U = update, D = delete, RPC = only through a database function, dash = no access)
 
-| Tabel | Publik | Mahasiswa | Pengurus Ormawa | Pengurus BEM | Super Admin |
+| Table | Public | Student | Ormawa Officer | BEM Officer | Super Admin |
 | --- | --- | --- | --- | --- | --- |
 | `events` | S | S | S | S, I, U, D | S, I, U, D |
-| `works` | S (disetujui) | S (disetujui + milik sendiri), I (status menunggu), U dan D milik sendiri saat menunggu atau ditolak | sama dengan Mahasiswa | S semua; putusan lewat RPC | sama dengan BEM |
-| `aspirations` | - | S milik sendiri; kirim lewat RPC | sama dengan Mahasiswa | S semua, U status dan tanggapan | sama dengan BEM |
-| `aspiration_senders` | - | S baris sendiri | S baris sendiri | - | - |
-| `consultations` | - | - | S milik ormawanya; tulis lewat RPC | S semua; tulis lewat RPC | S semua; lepas reviewer lewat RPC |
-| `consultation_events` | - | - | S milik ormawanya | S semua | S semua |
-| `profiles` | - | S dan U (nama) diri sendiri | sama | S semua | S semua; role lewat RPC |
+| `works` | S (disetujui) | S (disetujui + own), I (status menunggu), U and D own while menunggu or ditolak | same as Student | S all; decision through RPC | same as BEM |
+| `aspirations` | - | S own; submit through RPC | same as Student | S all, U status and response | same as BEM |
+| `aspiration_senders` | - | S own row | S own row | - | - |
+| `consultations` | - | - | S own ormawa's; write through RPC | S all; write through RPC | S all; release reviewer through RPC |
+| `consultation_events` | - | - | S own ormawa's | S all | S all |
+| `profiles` | - | S and U (name) self | same | S all | S all; role through RPC |
 | `ormawa` | S | S | S | S | S, I, U |
 | `categories` | S | S | S | S | S, I, U |
-| `signup_email_domains` | - | - | - | - | - (diubah vendor lewat SQL) |
+| `signup_email_domains` | - | - | - | - | - (changed by the vendor via SQL) |
 
-Pengurus BEM dapat membaca `profiles` (nama dan email) karena perlu menghubungi pengaju konsultasi dan pengunggah karya. Ini tidak membuka identitas aspirasi karena tidak ada kolom yang menghubungkan keduanya.
+BEM Officers can read `profiles` (name and email) because they need to contact consultation submitters and work uploaders. This does not expose aspiration identities because no column links the two.
 
-**Kunci keamanan penulisan:** hak INSERT, UPDATE, dan DELETE dicabut dari peran `anon` dan `authenticated` pada tabel yang ditulis lewat RPC; `works` dan `events` hanya diberi hak pada kolom yang memang boleh diubah klien.
+**Write security lock:** INSERT, UPDATE, and DELETE rights are revoked from roles `anon` and `authenticated` on tables written through RPC; `works` and `events` are granted rights only on the columns the client may actually change.
 
-## Aksi atomik di database
+## Atomic actions in the database
 
-Delapan fungsi database memegang semua perubahan yang punya aturan; masing-masing memeriksa pemanggil, status, dan file dalam satu transaksi, lalu menulis perubahan dan baris riwayat bersamaan.
+Eight database functions hold every change that has rules; each checks the caller, status, and file within one transaction, then writes the change and the history row together.
 
-| Fungsi | Pemanggil | Syarat | Efek |
+| Function | Caller | Conditions | Effect |
 | --- | --- | --- | --- |
-| `ajukan_konsultasi` | Pengurus Ormawa | Kategori konsultasi aktif; file ada di bucket `konsultasi` pada path ormawa pemanggil; maks. 5 pengajuan per akun per 24 jam (usulan) | Baris `consultations` berstatus submitted + riwayat submitted |
-| `mulai_review` | Pengurus BEM, Super Admin | `UPDATE ... WHERE status = 'submitted'`; bila tidak ada baris yang berubah, ditolak dengan kode `sudah_diambil` | Status review, `reviewer_id` = pemanggil, riwayat review_dimulai |
-| `putuskan_konsultasi` | Reviewer item itu saja | Status review dan `reviewer_id` = pemanggil; Rejected wajib catatan dan file PDF BEM; Approved boleh tanpa keduanya | Approved: `terkunci` benar. Rejected: `terkunci` benar bila `resubmit_count` = 3 |
-| `resubmit_konsultasi` | Pengurus Ormawa dari ormawa yang sama | Status rejected, `terkunci` salah, `resubmit_count` < 3; file baru ada | `resubmit_count` + 1, status kembali review dengan reviewer yang sama, riwayat resubmitted |
-| `lepas_reviewer` | Super Admin | Status review | Status submitted, `reviewer_id` kosong, `resubmit_count` tetap, riwayat reviewer_dilepas |
-| `kirim_aspirasi` | Semua akun login | Isi 10 sampai 2.000 karakter; maks. 5 aspirasi per akun per 24 jam (usulan) | Baris `aspirations` dan `aspiration_senders` dibuat dalam satu transaksi |
-| `review_karya` | Pengurus BEM, Super Admin | Status menunggu; Ditolak wajib alasan | Status, `reviewed_by`, `reviewed_at` |
-| `ubah_role` | Super Admin | Role pengurus_ormawa wajib `ormawa_id`, role lain tidak boleh punya; tidak boleh menurunkan Super Admin terakhir | Baris `profiles` berubah |
+| `ajukan_konsultasi` | Ormawa Officer | Active consultation category; file exists in bucket `konsultasi` at the caller's ormawa path; max. 5 submissions per account per 24 hours (proposed) | `consultations` row with status submitted + submitted history |
+| `mulai_review` | BEM Officer, Super Admin | `UPDATE ... WHERE status = 'submitted'`; if no row changes, rejected with code `sudah_diambil` | Status review, `reviewer_id` = caller, history review_dimulai |
+| `putuskan_konsultasi` | Only that item's reviewer | Status review and `reviewer_id` = caller; Rejected requires a note and a BEM PDF file; Approved may have neither | Approved: `terkunci` true. Rejected: `terkunci` true if `resubmit_count` = 3 |
+| `resubmit_konsultasi` | Ormawa Officer of the same ormawa | Status rejected, `terkunci` false, `resubmit_count` < 3; new file exists | `resubmit_count` + 1, status returns to review with the same reviewer, history resubmitted |
+| `lepas_reviewer` | Super Admin | Status review | Status submitted, `reviewer_id` empty, `resubmit_count` unchanged, history reviewer_dilepas |
+| `kirim_aspirasi` | All logged-in accounts | Content 10 to 2,000 characters; max. 5 aspirations per account per 24 hours (proposed) | `aspirations` and `aspiration_senders` rows created in one transaction |
+| `review_karya` | BEM Officer, Super Admin | Status menunggu; Ditolak requires a reason | Status, `reviewed_by`, `reviewed_at` |
+| `ubah_role` | Super Admin | Role pengurus_ormawa requires `ormawa_id`, other roles must not have one; must not demote the last Super Admin | `profiles` row changes |
 
-**Pemeriksaan file di dalam fungsi.** Fungsi yang menerima file memeriksa bahwa objeknya benar ada di `storage.objects` pada bucket dan path yang diharapkan, sehingga klien tidak bisa mendaftarkan path milik orang lain.
+**File checks inside functions.** Functions that receive a file check that the object really exists in `storage.objects` in the expected bucket and path, so a client cannot register another person's path.
 
-**Kode error.** Fungsi melempar error dengan kode (misalnya `sudah_diambil`, `batas_resubmit`, `terkunci`, `tidak_berwenang`). Route Handler memetakannya ke status HTTP 403, 409, atau 422 dan pesan Indonesia yang bisa dibaca pengguna.
+**Error codes.** Functions raise errors with codes (for example `sudah_diambil`, `batas_resubmit`, `terkunci`, `tidak_berwenang`). Route Handlers map them to HTTP status 403, 409, or 422 and an Indonesian message users can read.
 
-**Diisi otomatis oleh trigger.** `updated_at` di semua tabel, `ditanggapi_oleh` saat Pengurus BEM mengubah aspirasi, dan baris `profiles` saat akun baru dibuat.
+**Filled automatically by triggers.** `updated_at` on all tables, `ditanggapi_oleh` when a BEM Officer changes an aspiration, and the `profiles` row when a new account is created.
 
-## Arsitektur storage
+## Storage architecture
 
-Dua bucket privat di Supabase Storage; tidak ada URL tetap ke file, hanya signed URL yang dibuat server per permintaan.
+Two private buckets in Supabase Storage; there is no fixed URL to a file, only signed URLs created by the server per request.
 
 |  | Bucket `karya` | Bucket `konsultasi` |
 | --- | --- | --- |
-| Isi | Gambar ilustrasi dan sampul puisi | Dokumen ormawa dan PDF feedback BEM |
-| Tipe yang diterima | PNG, JPG | PDF, DOCX (feedback BEM hanya PDF) |
-| Batas ukuran | 2 MB | 3 MB di bucket; 2 MB untuk PDF feedback, dicek Route Handler |
+| Contents | Illustration images and poem covers | Ormawa documents and BEM feedback PDFs |
+| Accepted types | PNG, JPG | PDF, DOCX (BEM feedback PDF only) |
+| Size limit | 2 MB | 3 MB in the bucket; 2 MB for feedback PDFs, checked by the Route Handler |
 | Path | `{user_id}/{work_id}/{uuid}.{ext}` | `{ormawa_id}/{consultation_id}/{uuid}.{ext}` |
-| Baca | Pemilik, Pengurus BEM, Super Admin; publik hanya untuk karya yang Disetujui | Ormawa pemilik, Pengurus BEM, Super Admin |
-| Tambah | Akun pemilik path | Pengurus Ormawa pada path ormawanya; BEM untuk file feedback |
-| Ubah dan hapus | Pemilik (selama karya belum disetujui) | Tidak ada; file tidak pernah ditimpa |
-| Signed URL | 1 jam (galeri) | 60 detik, dibuat per klik |
+| Read | Owner, BEM Officer, Super Admin; public only for Approved works | Owning ormawa, BEM Officer, Super Admin |
+| Add | The account owning the path | Ormawa Officer at their ormawa's path; BEM for feedback files |
+| Change and delete | Owner (while the work is not yet approved) | None; files are never overwritten |
+| Signed URL | 1 hour (gallery) | 60 seconds, created per click |
 
-**Pemeriksaan di Route Handler sebelum file disimpan**
+**Checks in the Route Handler before a file is stored**
 
-- Ukuran dan tipe sesuai tabel di atas.
-- Isi file cocok dengan tipenya (tanda awal file): PNG, JPG, `%PDF-`, dan DOCX (arsip ZIP dengan `word/document.xml`). Ekstensi dan tipe yang dikirim browser saja tidak dipercaya.
-- Nama file asli hanya disimpan sebagai teks tampilan (dibersihkan); nama di storage selalu `uuid` + ekstensi dari tipe terdeteksi.
-- Format berbahaya seperti `.docm` ditolak.
+- Size and type match the table above.
+- File content matches its type (magic bytes): PNG, JPG, `%PDF-`, and DOCX (ZIP archive with `word/document.xml`). The extension and the type sent by the browser are not trusted on their own.
+- The original file name is stored only as display text (sanitized); the name in storage is always a `uuid` + extension from the detected type.
+- Dangerous formats such as `.docm` are rejected.
 
-**Penayangan.** DOCX hanya bisa diunduh, tidak pernah dirender di halaman. PDF dirender di browser oleh pdf.js menjadi gambar per halaman. Gambar karya yang disetujui diambil lewat signed URL dari Server Component.
+**Serving.** DOCX can only be downloaded, never rendered on a page. PDF is rendered in the browser by pdf.js into page images. Approved work images are fetched through a signed URL from a Server Component.
 
-**Kegagalan di tengah jalan.** Bila file sudah terunggah tetapi fungsi database gagal, Route Handler mencoba menghapus file untuk bucket `karya`. Di bucket `konsultasi` tidak ada hak hapus untuk klien, sehingga file yatim mungkin tersisa; dibersihkan manual dengan query pencocokan path saat pemeliharaan bulanan.
+**Mid-way failure.** If a file has been uploaded but the database function fails, the Route Handler tries to delete the file for bucket `karya`. In bucket `konsultasi` the client has no delete right, so an orphan file may remain; it is cleaned manually with a path-matching query during monthly maintenance.
 
-**Retensi dan kuota**
+**Retention and quota**
 
-- Pembersihan 6 bulan dilakukan manual: hapus objek lalu isi `file_dihapus_at`; baris riwayat tetap ada.
-- Kuota gratis 1 GB; pemakaian dipantau di Settings > Usage, dan ditinjau ulang saat mencapai 70% (Cloudflare R2 tidak dipakai).
-- Egress gratis 5 GB per bulan dapat habis oleh galeri bergambar besar. Mitigasi: perkecilkan gambar di browser sebelum diunggah (sisi terpanjang 1.600 px) dan muat gambar secara lazy; thumbnail ditunda ke setelah rilis.
+- The 6-month cleanup is manual: delete the object then fill in `file_dihapus_at`; the history row stays.
+- Free quota 1 GB; usage is monitored in Settings > Usage, and reviewed again at 70% (Cloudflare R2 is not used).
+- The free egress of 5 GB per month can be used up by a gallery of large images. Mitigation: downscale images in the browser before upload (longest side 1,600 px) and load images lazily; thumbnails are deferred to after release.
 
-## Halaman dan endpoint
+## Pages and endpoints
 
-Halaman membaca data langsung di Server Components, sedangkan semua perubahan lewat endpoint `/api/*`; endpoint dapat diuji dengan Postman memakai cookie sesi hasil login.
+Pages read data directly in Server Components, while all changes go through `/api/*` endpoints; endpoints can be tested with Postman using the session cookie from a login.
 
-**Halaman**
+**Pages**
 
-| Path | Isi | Akses |
+| Path | Content | Access |
 | --- | --- | --- |
-| `/` | Beranda: hero, kegiatan terdekat, karya terbaru | Publik |
-| `/kegiatan`, `/kegiatan/[id]` | Daftar dan detail kegiatan | Publik |
-| `/karya`, `/karya/[id]` | Galeri dan detail karya yang disetujui | Publik |
-| `/masuk`, `/daftar` | Login dan registrasi email kampus | Publik |
-| `/kebijakan-privasi` | Kebijakan privasi, termasuk batas anonimitas dan retensi | Publik |
-| `/karya/baru`, `/karya/saya` | Kirim karya; status dan alasan penolakan karya sendiri | Login |
-| `/aspirasi/baru`, `/aspirasi/saya` | Kirim aspirasi; status dan tanggapan milik sendiri | Login |
-| `/konsultasi`, `/konsultasi/baru`, `/konsultasi/[id]` | Daftar, pengajuan, detail dan riwayat | Pengurus Ormawa, Pengurus BEM, Super Admin |
-| `/bem` | Antrean dengan penghitung: konsultasi Submitted, karya Menunggu, aspirasi Diterima | Pengurus BEM, Super Admin |
-| `/bem/kegiatan` | Kelola kegiatan | Pengurus BEM, Super Admin |
-| `/bem/karya`, `/bem/aspirasi` | Review karya; tangani aspirasi | Pengurus BEM, Super Admin |
-| `/admin/pengguna`, `/admin/kategori` | Role dan ormawa akun; kategori | Super Admin |
+| `/` | Home: hero, nearest events, latest works | Public |
+| `/kegiatan`, `/kegiatan/[id]` | Event list and detail | Public |
+| `/karya`, `/karya/[id]` | Gallery and detail of approved works | Public |
+| `/masuk`, `/daftar` | Login and campus email registration | Public |
+| `/kebijakan-privasi` | Privacy policy, including anonymity limits and retention | Public |
+| `/karya/baru`, `/karya/saya` | Submit a work; status and rejection reason of own works | Login |
+| `/aspirasi/baru`, `/aspirasi/saya` | Submit an aspiration; own status and response | Login |
+| `/konsultasi`, `/konsultasi/baru`, `/konsultasi/[id]` | List, submission, detail and history | Ormawa Officer, BEM Officer, Super Admin |
+| `/bem` | Queue with counters: Submitted consultations, Waiting works, Received aspirations | BEM Officer, Super Admin |
+| `/bem/kegiatan` | Manage events | BEM Officer, Super Admin |
+| `/bem/karya`, `/bem/aspirasi` | Review works; handle aspirations | BEM Officer, Super Admin |
+| `/admin/pengguna`, `/admin/kategori` | Account roles and ormawa; categories | Super Admin |
 
-Pengecekan role di proxy hanya mengalihkan tampilan (pengalihan ke `/masuk` atau halaman beranda); keamanan sebenarnya tetap di RLS dan fungsi database.
+The role check in the proxy only redirects the display (redirect to `/masuk` or the home page); real security stays in RLS and database functions.
 
-**Endpoint**
+**Endpoints**
 
-| Method dan path | Pemanggil | Mekanisme |
+| Method and path | Caller | Mechanism |
 | --- | --- | --- |
-| `POST /api/kegiatan`, `PATCH` dan `DELETE /api/kegiatan/[id]` | Pengurus BEM | Tulis langsung (RLS) |
-| `POST /api/karya` (multipart) | Login | Unggah + insert (RLS) |
-| `PATCH` dan `DELETE /api/karya/[id]` | Pemilik | Tulis langsung (RLS); edit karya Ditolak mengembalikan status ke menunggu |
-| `POST /api/karya/[id]/review` | Pengurus BEM | RPC `review_karya` |
+| `POST /api/kegiatan`, `PATCH` and `DELETE /api/kegiatan/[id]` | BEM Officer | Direct write (RLS) |
+| `POST /api/karya` (multipart) | Login | Upload + insert (RLS) |
+| `PATCH` and `DELETE /api/karya/[id]` | Owner | Direct write (RLS); editing a Rejected work returns the status to menunggu |
+| `POST /api/karya/[id]/review` | BEM Officer | RPC `review_karya` |
 | `POST /api/aspirasi` | Login | RPC `kirim_aspirasi` |
-| `PATCH /api/aspirasi/[id]` | Pengurus BEM | Tulis langsung (RLS): status dan tanggapan |
-| `POST /api/konsultasi` (multipart) | Pengurus Ormawa | Unggah + RPC `ajukan_konsultasi` |
-| `POST /api/konsultasi/[id]/review` | Pengurus BEM | RPC `mulai_review` |
-| `POST /api/konsultasi/[id]/keputusan` (multipart saat Rejected) | Reviewer item | Unggah + RPC `putuskan_konsultasi` |
-| `POST /api/konsultasi/[id]/resubmit` (multipart) | Pengurus Ormawa | Unggah + RPC `resubmit_konsultasi` |
+| `PATCH /api/aspirasi/[id]` | BEM Officer | Direct write (RLS): status and response |
+| `POST /api/konsultasi` (multipart) | Ormawa Officer | Upload + RPC `ajukan_konsultasi` |
+| `POST /api/konsultasi/[id]/review` | BEM Officer | RPC `mulai_review` |
+| `POST /api/konsultasi/[id]/keputusan` (multipart when Rejected) | Item reviewer | Upload + RPC `putuskan_konsultasi` |
+| `POST /api/konsultasi/[id]/resubmit` (multipart) | Ormawa Officer | Upload + RPC `resubmit_konsultasi` |
 | `POST /api/konsultasi/[id]/lepas-reviewer` | Super Admin | RPC `lepas_reviewer` |
-| `GET /api/konsultasi/[id]/file/[eventId]` | Pihak yang berhak | Cek RLS, lalu alihkan ke signed URL 60 detik |
+| `GET /api/konsultasi/[id]/file/[eventId]` | Authorized party | Check RLS, then redirect to a 60-second signed URL |
 | `PATCH /api/admin/pengguna/[id]` | Super Admin | RPC `ubah_role` |
-| `POST` dan `PATCH /api/admin/kategori` | Super Admin | Tulis langsung (RLS) |
-| `GET /api/health` | Siapa saja | Membaca satu baris publik agar project Supabase tetap aktif |
+| `POST` and `PATCH /api/admin/kategori` | Super Admin | Direct write (RLS) |
+| `GET /api/health` | Anyone | Reads one public row to keep the Supabase project active |
 
-**Format respons.** Sukses mengembalikan JSON data; gagal mengembalikan `{ "error": { "code": "...", "message": "..." } }` dengan pesan Indonesia dan status HTTP yang sesuai (401 belum login, 403 bukan hak, 409 bentrok status, 422 input salah).
+**Response format.** Success returns JSON data; failure returns `{ "error": { "code": "...", "message": "..." } }` with an Indonesian message and the matching HTTP status (401 not logged in, 403 no right, 409 status conflict, 422 bad input).
 
-**Validasi.** Setiap endpoint memvalidasi body dengan skema (usulan: pustaka `zod`; tanyakan dulu sebelum menambah dependency) dan mengabaikan field yang tidak dikenal.
+**Validation.** Every endpoint validates the body with a schema (proposal: the `zod` library; ask first before adding a dependency) and ignores unknown fields.
 
-## Keamanan dan privasi
+## Security and privacy
 
-Identitas aspirasi terlindung dari pengurus lewat struktur data, tetapi tidak dari pemilik database dan log infrastruktur; batas ini harus tertulis jelas di kebijakan privasi.
+Aspiration identity is protected from officers through the data structure, but not from the database owner and infrastructure logs; this limit must be written clearly in the privacy policy.
 
-**Lapisan perlindungan identitas aspirasi**
+**Layers protecting aspiration identity**
 
-- Pengirim hanya ada di `aspiration_senders`, tanpa policy baca untuk Pengurus BEM dan Super Admin.
-- Tabel itu tidak punya kolom waktu dan memakai ID acak, sehingga tidak bisa dicocokkan dengan aspirasi lewat urutan atau jam.
-- Endpoint aspirasi tidak mencatat isi maupun ID pengguna di log aplikasi.
+- The sender exists only in `aspiration_senders`, with no read policy for BEM Officers and the Super Admin.
+- That table has no time column and uses random IDs, so it cannot be matched to an aspiration by order or clock.
+- The aspiration endpoint does not log content or user IDs in application logs.
 
-**Batas yang tidak bisa dihapus secara teknis**
+**Limits that cannot be removed technically**
 
-- Pemilik project Supabase (vendor dan siapa pun yang diberi akses dashboard) dapat membaca tabel itu lewat akses langsung. Pembatasannya berupa kebijakan: siapa yang memegang akses dashboard dan komitmen tertulis untuk tidak menelusuri pengirim.
-- Hosting dan Supabase mencatat alamat IP dan waktu request di log infrastruktur mereka, dan ini tidak dapat dimatikan penuh.
-- Pengurus tetap dapat menebak penulis dari isi atau gaya tulisan aspirasi. Kebijakan privasi menyarankan pengirim tidak menyertakan data pribadi di isi.
+- The owner of the Supabase project (the vendor and anyone given dashboard access) can read that table through direct access. The restriction is a policy: who holds dashboard access, and a written commitment not to trace senders.
+- Hosting and Supabase record IP addresses and request times in their infrastructure logs, and this cannot be fully turned off.
+- Officers can still guess the author from the content or writing style of an aspiration. The privacy policy advises senders not to include personal data in the content.
 
-**Ancaman web dan penanganannya**
+**Web threats and handling**
 
-| Ancaman | Penanganan |
+| Threat | Handling |
 | --- | --- |
-| Akses tanpa hak lewat API langsung | RLS dan fungsi database; diuji dengan AC-03, AC-12, AC-20 |
-| CSRF pada endpoint cookie | Route Handler memeriksa header `Origin` sama dengan situs sendiri untuk semua method penulis; cookie sesi `SameSite=Lax` |
-| XSS | Isi puisi, aspirasi, dan catatan ditampilkan sebagai teks (tidak ada `dangerouslySetInnerHTML`); header CSP dasar |
-| File berbahaya | Pemeriksaan isi file, nama acak, DOCX hanya diunduh, PDF dirender pdf.js |
-| Spam dan penyalahgunaan | Batas per akun per 24 jam di fungsi database; verifikasi email; batas bawaan Supabase Auth untuk daftar dan login |
-| Kebocoran secret | Tidak ada service role key di aplikasi; `.env.local` masuk `.gitignore`; `.env.example` tanpa nilai; nilai produksi hanya di pengaturan Vercel |
-| Clickjacking dan sniffing | `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` ketat |
+| Unauthorized access through the API directly | RLS and database functions; tested with AC-03, AC-12, AC-20 |
+| CSRF on cookie endpoints | Route Handlers check that the `Origin` header equals the site's own origin for all writing methods; session cookie `SameSite=Lax` |
+| XSS | Poem, aspiration, and note content is shown as text (no `dangerouslySetInnerHTML`); basic CSP header |
+| Malicious files | File content check, random names, DOCX download-only, PDF rendered by pdf.js |
+| Spam and abuse | Per-account limit per 24 hours in database functions; email verification; Supabase Auth's built-in limits for sign-up and login |
+| Secret leakage | No service role key in the app; `.env.local` is in `.gitignore`; `.env.example` has no values; production values only in Vercel settings |
+| Clickjacking and sniffing | `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, strict `Referrer-Policy` |
 
-**Operasional dengan dua project Supabase**
+**Operations with two Supabase projects**
 
-- Pekerjaan hanya terhubung ke project testing (`web_bem_stikes_testing`, ref `hjevzpnifguewwqdupzt`). Project produksi `web_bem_stikes` tidak disentuh sebelum tahap 6. Tidak ada data nyata sampai pengujian akses (AC-03, AC-12, AC-20, AC-24) lolos; semua perubahan skema berupa file SQL berurutan di `supabase/migrations/`.
-- Paket gratis tidak menyertakan backup otomatis. Ekspor database manual (dump) sebelum setiap migrasi dan mingguan setelah rilis.
-- Membuat project kedua untuk uji masih diizinkan paket gratis (batas dua project aktif) dan sangat saya sarankan; tetapi keputusan tetap pada Anda.
-- Riwayat konsultasi menjadi jejak audit untuk alur konsultasi. Perubahan role belum dicatat; ditunda ke setelah MVP.
+- Work is connected only to the testing project (`web_bem_stikes_testing`, ref `hjevzpnifguewwqdupzt`). The production project `web_bem_stikes` is not touched before stage 6. There is no real data until the access tests (AC-03, AC-12, AC-20, AC-24) pass; all schema changes are sequential SQL files in `supabase/migrations/`.
+- The free plan includes no automatic backup. Export the database manually (dump) before every migration and weekly after release.
+- Creating a second project for testing is still allowed by the free plan (limit of two active projects) and I strongly recommend it; but the decision remains yours.
+- Consultation history serves as the audit trail for the consultation flow. Role changes are not yet logged; deferred to after the MVP.
 
-## Koreksi skema dan mitigasi (hasil Phase 3)
+## Schema corrections and mitigations (Phase 3 results)
 
-Pendekatan B disetujui (9 Des 2026). Tujuh temuan `schema.sql` yang bertentangan dengan PRD diperbaiki lewat migrasi berurutan di project `web_bem_stikes_testing`; project produksi `web_bem_stikes` tidak disentuh sampai tahap 6. Pengerjaan dilakukan di Phase 4, per tahap dengan gerbang uji.
+Approach B was approved (9 Dec 2026). The seven `schema.sql` findings that contradict the PRD are fixed through sequential migrations in project `web_bem_stikes_testing`; the production project `web_bem_stikes` is not touched until stage 6. The work is done in Phase 4, stage by stage with test gates.
 
-### Keputusan 9 Des
+### Decisions of 9 Dec
 
-- Pendekatan B: lapisan data dan akun diganti bertahap, UI yang ada dipakai ulang.
-- Email Resend untuk status karya dinonaktifkan di MVP (penundaan sesuai PRD).
-- Aspirasi: form kirim dan halaman "Aspirasi Saya"; tidak ditampilkan publik.
-- Halaman `/galeri`, `/dokumen`, `/struktur` disembunyikan (lihat bagian terakhir).
-- Kalender: waktu memakai `event_start` dan `event_end`, keduanya bertipe datetime (rincian di bawah).
+- Approach B: the data and account layer is replaced step by step, the existing UI is reused.
+- Resend email for work status is disabled in the MVP (deferral per the PRD).
+- Aspirations: a submission form and an "My Aspirations" page; not shown publicly.
+- Pages `/galeri`, `/dokumen`, `/struktur` are hidden (see the last section).
+- Calendar: time uses `event_start` and `event_end`, both of type datetime (details below).
 
-### Koreksi kalender: `event_start` dan `event_end`
+### Calendar correction: `event_start` and `event_end`
 
-Kolom `event_date` (date) dan `event_time` (teks bebas) diganti dua kolom `timestamptz`: `event_start` (wajib) dan `event_end` (boleh kosong). Tipe `timestamptz` dipilih karena menyimpan waktu absolut; `timestamp` tanpa zona rawan bergeser. Tampilan selalu dalam WIB (`Asia/Jakarta`). Constraint: `event_end` kosong atau tidak lebih awal dari `event_start`. Kolom tambahan `lokasi` dan `penyelenggara_id` seperti tabel `events` di atas. Di kode, tabel ini bernama `calendar_events`; migrasi memakai nama itu, jadi `events` di dokumen ini sama dengan `calendar_events`.
+The columns `event_date` (date) and `event_time` (free text) are replaced by two `timestamptz` columns: `event_start` (required) and `event_end` (may be empty). `timestamptz` was chosen because it stores absolute time; a `timestamp` without a zone is prone to shifting. Display is always in WIB (`Asia/Jakarta`). Constraint: `event_end` is empty or not earlier than `event_start`. Extra columns `lokasi` and `penyelenggara_id` as in table `events` above. In code, this table is named `calendar_events`; migrations use that name, so `events` in this document is the same as `calendar_events`.
 
-- **Data lama.** Nilai seperti `08:00 - Selesai` menjadi `event_end` kosong; `13:30 WIB` menjadi `event_start` pukul 13.30. Tabel lama berisi data percobaan, jadi dibangun ulang tanpa konversi.
-- **Dampak ke kode.** `lib/calendar-events.ts`, `use-calendar-events.ts`, dan `CalendarView.tsx` mengelompokkan acara per tanggal dari `event_date`. Satu fungsi adaptor menurunkan tanggal dalam zona Asia/Jakarta. Jangan memakai `toISOString().slice(0,10)`: itu tanggal UTC, sehingga acara pukul 00.00 sampai 06.59 WIB tampil sehari lebih awal. Kueri bulan memakai rentang `event_start >= awal bulan WIB` dan `< awal bulan berikutnya`.
-- **Form.** Jam mulai wajib diisi, supaya tidak ada acara berjam 00.00 yang tidak disengaja.
-- **Mitigasi.** Bila adaptor menyulitkan UI lama, sediakan view baca-saja yang menurunkan `event_date` dengan `(event_start at time zone 'Asia/Jakarta')::date`, lalu hapus view itu setelah UI dipindah. Bila tanggal tampil mundur sehari, periksa zona di adaptor.
-- **Gerbang uji.** Tiga kasus tampil benar di kalender: acara tanpa `event_end`, acara lintas hari, dan acara pukul 00.30 WIB.
+- **Old data.** Values like `08:00 - Selesai` become an empty `event_end`; `13:30 WIB` becomes an `event_start` at 13:30. The old table contains trial data, so it is rebuilt without conversion.
+- **Impact on code.** `lib/calendar-events.ts`, `use-calendar-events.ts`, and `CalendarView.tsx` group events by date from `event_date`. One adapter function derives the date in the Asia/Jakarta zone. Do not use `toISOString().slice(0,10)`: that is the UTC date, so an event at 00:00 to 06:59 WIB would show one day early. The month query uses the range `event_start >= start of month WIB` and `< start of next month`.
+- **Form.** The start time is required, so there are no accidental events at 00:00.
+- **Mitigation.** If the adapter is hard on the old UI, provide a read-only view that derives `event_date` with `(event_start at time zone 'Asia/Jakarta')::date`, then remove that view after the UI is moved. If a date shows one day back, check the zone in the adapter.
+- **Test gate.** Three cases display correctly on the calendar: an event without `event_end`, an event spanning days, and an event at 00:30 WIB.
 
-### Tujuh temuan `schema.sql`: perbaikan dan mitigasi
+### Seven `schema.sql` findings: fixes and mitigations
 
-Setiap poin punya gerbang uji. Poin berikutnya tidak dikerjakan sebelum gerbangnya lulus; satu commit per langkah supaya bisa di-revert.
+Every point has a test gate. The next point is not worked on before its gate passes; one commit per step so it can be reverted.
 
-| # | Temuan | Dikerjakan di | Gerbang uji |
+| # | Finding | Done in | Test gate |
 | --- | --- | --- | --- |
-| 1 | Tidak ada trigger pembuat `profiles` | Tahap 2 (akun) | Akun baru otomatis berprofil `mahasiswa`; role dari metadata pendaftaran diabaikan |
-| 2 | `works` dan `aspirations` boleh diisi tanpa login | Tahap 3 (Karya, Aspirasi) | Insert tanpa token ditolak; kiriman ke-6 dalam 24 jam ditolak |
-| 3 | Aspirasi publik, nama pengirim satu tabel | Tahap 3 (Aspirasi) | Akun B tidak melihat aspirasi akun A; pengurus BEM mendapat 0 baris dari `aspiration_senders` |
-| 4 | Bucket tidak cocok, unggah terbuka | Tahap 3 (Karya, Konsultasi) | PDF 3 MB dan PNG 2 MB berhasil; `.exe`, `.svg`, WebP dan path milik orang lain ditolak |
-| 5 | Role hanya `student` dan `admin` | Tahap 2 (akun) | Skrip matriks 4 role lulus; mahasiswa tidak bisa mengubah role sendiri |
-| 6 | `database.ts` salah nama kolom | Tahap 1 dan 4 | `tsc --noEmit` dan `npm run build` hijau |
-| 7 | Skrip menyisipkan data contoh | Tahap 1 | Migrasi di project kosong menghasilkan tabel tanpa baris |
+| 1 | No trigger that creates `profiles` | Stage 2 (accounts) | A new account automatically gets a `mahasiswa` profile; role from sign-up metadata is ignored |
+| 2 | `works` and `aspirations` can be filled without login | Stage 3 (Works, Aspirations) | Insert without a token is rejected; the 6th submission within 24 hours is rejected |
+| 3 | Public aspirations, sender name in the same table | Stage 3 (Aspirations) | Account B does not see account A's aspirations; a BEM officer gets 0 rows from `aspiration_senders` |
+| 4 | Buckets do not match, open upload | Stage 3 (Works, Consultations) | A 3 MB PDF and a 2 MB PNG succeed; `.exe`, `.svg`, WebP and another person's path are rejected |
+| 5 | Roles only `student` and `admin` | Stage 2 (accounts) | The 4-role matrix script passes; a student cannot change their own role |
+| 6 | `database.ts` has wrong column names | Stages 1 and 4 | `tsc --noEmit` and `npm run build` green |
+| 7 | The script inserts sample data | Stage 1 | A migration on an empty project yields tables without rows |
 
-#### 1. Tidak ada trigger pembuat `profiles`
+#### 1. No trigger that creates `profiles`
 
-- **Perbaikan.** Trigger `after insert on auth.users` memanggil `handle_new_user()` (`security definer`, `search_path` kosong) yang membuat profil dengan role `mahasiswa`. Role tidak pernah dibaca dari metadata pendaftaran, karena pengguna bisa mengisinya sendiri. Akun yang sudah ada diisi dengan satu `insert ... select` sekali jalan. Hak execute fungsi dicabut dari `public`, `anon`, dan `authenticated`.
-- **Mitigasi.** Bila trigger gagal, pendaftaran ikut gagal dengan pesan "Database error saving new user". Langkah: (1) baca log Postgres di dashboard; (2) lepas trigger agar pendaftaran jalan lagi; (3) pakai fungsi cadangan `pastikan_profil()` yang dipanggil setelah login dan aman diulang (`on conflict do nothing`). Isi fungsi dijaga sekecil mungkin.
+- **Fix.** A trigger `after insert on auth.users` calls `handle_new_user()` (`security definer`, empty `search_path`) which creates a profile with role `mahasiswa`. The role is never read from sign-up metadata, because users can fill it in themselves. Existing accounts are filled with a one-time `insert ... select`. Execute rights on the function are revoked from `public`, `anon`, and `authenticated`.
+- **Mitigation.** If the trigger fails, sign-up fails too with the message "Database error saving new user". Steps: (1) read the Postgres log in the dashboard; (2) detach the trigger so sign-up works again; (3) use the fallback function `pastikan_profil()` called after login, which is safe to repeat (`on conflict do nothing`). Keep the function body as small as possible.
 
-#### 2. `works` dan `aspirations` boleh diisi tanpa login
+#### 2. `works` and `aspirations` can be filled without login
 
-- **Perbaikan.** Hak INSERT dicabut dari `anon`; policy lama dihapus. `aspirations` ditulis lewat `kirim_aspirasi` (batas 5 per akun per 24 jam). `works` hanya menerima INSERT dari `authenticated` dengan kolom pemilik `= auth.uid()` dan status dipaksa `menunggu`. Batas karya 5 per akun per 24 jam (diputuskan 13 Des), lewat trigger `before insert`.
-- **Mitigasi.** Postgres memberi EXECUTE ke `public` secara bawaan, jadi tiap fungsi wajib `revoke execute ... from public, anon` lalu `grant ... to authenticated`. Bila pengguna sah ditolak (kode 42501), periksa grant dan policy. Bila batas 5 per 24 jam terlalu ketat di UAT, ubah konstanta lewat migrasi baru. Kode lama yang masih menulis langsung akan gagal; itu yang diharapkan dan diganti route baru di tahap 3.
+- **Fix.** INSERT rights are revoked from `anon`; old policies are deleted. `aspirations` is written through `kirim_aspirasi` (limit 5 per account per 24 hours). `works` accepts INSERT only from `authenticated` with the owner column `= auth.uid()` and status forced to `menunggu`. The work limit is 5 per account per 24 hours (decided 13 Dec), through a `before insert` trigger.
+- **Mitigation.** Postgres gives EXECUTE to `public` by default, so every function must `revoke execute ... from public, anon` then `grant ... to authenticated`. If a legitimate user is rejected (code 42501), check grants and policies. If the limit of 5 per 24 hours is too tight in UAT, change the constant through a new migration. Old code that still writes directly will fail; that is expected and is replaced by new routes in stage 3.
 
-#### 3. Aspirasi publik dengan nama pengirim di tabel yang sama
+#### 3. Public aspirations with the sender's name in the same table
 
-- **Perbaikan.** `aspirations` (isi, status, tanggapan; tanpa kolom identitas) dipisah dari `aspiration_senders` (aspirasi, pengguna). Kolom `author_name`, `author_email`, dan `anonymous` dihapus. `aspiration_senders` hanya terbaca oleh pemilik barisnya; `aspirations` terbaca pengurus BEM, Super Admin, dan pengirimnya; tidak ada akses publik. Tabel lama kosong dan dipertahankan (diarsipkan di tahap 6); tabel baru dibuat tanpa migrasi data.
-- **Batas yang perlu dinyatakan.** Pemilik project Supabase dan `service_role` tetap bisa membaca kedua tabel. "Identitas tersembunyi" berlaku untuk pengguna aplikasi, bukan untuk administrator database; cantumkan di halaman aspirasi. Kolom `created_at` di kedua tabel memudahkan pencocokan, jadi `aspiration_senders` dibuat tanpa stempel waktu.
-- **Mitigasi.** Bila policy "Aspirasi Saya" menghasilkan rekursi, lambat, atau kosong, ganti dengan fungsi `aspirasi_saya()` (`security definer`) yang hanya mengembalikan baris milik `auth.uid()`. Kebocoran yang ditemukan saat uji menahan rilis fitur ini sampai policy diperbaiki dan uji diulang.
+- **Fix.** `aspirations` (content, status, response; no identity column) is separated from `aspiration_senders` (aspiration, user). Columns `author_name`, `author_email`, and `anonymous` are removed. `aspiration_senders` is readable only by the owner of the row; `aspirations` is readable by BEM Officers, Super Admin, and its sender; there is no public access. The old tables are empty and kept (archived in stage 6); the new tables are created without data migration.
+- **Limit that must be stated.** The Supabase project owner and `service_role` can still read both tables. "Hidden identity" applies to application users, not to database administrators; state this on the aspiration page. A `created_at` column in both tables makes matching easy, so `aspiration_senders` is created without a timestamp.
+- **Mitigation.** If the "My Aspirations" policy causes recursion, slowness, or empty results, replace it with a function `aspirasi_saya()` (`security definer`) that returns only rows owned by `auth.uid()`. A leak found during testing holds the release of this feature until the policy is fixed and the test is repeated.
 
-#### 4. Bucket tidak cocok dan unggah terbuka
+#### 4. Buckets do not match and upload is open
 
-- **Perbaikan.** Bucket `karya` dan `konsultasi`, keduanya privat, dengan `file_size_limit` dan `allowed_mime_types` di tiap bucket (karya: PNG dan JPG, 2 MB; konsultasi: dokumen ormawa 3 MB, PDF feedback 2 MB). Policy `storage.objects`: unggah hanya `authenticated`, path wajib berawalan `auth.uid()/`; baca lewat signed URL dari server. Bucket `works-files`, `bem-documents`, dan `bem-gallery` tidak dibuat di baseline baru; di produksi bucket lama dipertahankan, tetapi policy yang membuka unggah untuk anon dicabut pada tahap 6.
-- **Mitigasi unggah.** Fungsi serverless Vercel Hobby membatasi ukuran body request (sekitar 4,5 MB; diverifikasi ke dokumentasi Vercel di tahap 3). File 3 MB masih muat. Bila unggah lewat route terpotong atau ditolak, pakai signed upload URL sehingga browser mengunggah langsung ke Supabase tanpa melewati Vercel. Bila bucket menolak tipe file, periksa MIME yang dikirim browser.
-- **Mitigasi kapasitas.** Paket gratis menyediakan 1 GB. Dengan 13 ormawa × 40 pengajuan = 520 pengajuan per semester, semua berukuran 3 MB akan memakai sekitar 1,5 GB; rata-rata 1 MB sekitar 0,5 GB. Pantau pemakaian tiap bulan; pada 70% hapus item Approved yang melewati 6 bulan; Cloudflare R2 tidak dipakai di MVP; bila kuota hampir penuh, tinjau ulang bersama BEM.
+- **Fix.** Buckets `karya` and `konsultasi`, both private, with `file_size_limit` and `allowed_mime_types` on each bucket (karya: PNG and JPG, 2 MB; konsultasi: ormawa documents 3 MB, feedback PDF 2 MB). `storage.objects` policy: upload only `authenticated`, the path must start with `auth.uid()/`; read through a signed URL from the server. Buckets `works-files`, `bem-documents`, and `bem-gallery` are not created in the new baseline; in production the old buckets are kept, but the policy opening upload to anon is revoked in stage 6.
+- **Upload mitigation.** Vercel Hobby serverless functions limit the request body size (about 4.5 MB; verified against Vercel documentation in stage 3). A 3 MB file still fits. If an upload through the route is truncated or rejected, use a signed upload URL so the browser uploads directly to Supabase without passing through Vercel. If the bucket rejects a file type, check the MIME type sent by the browser.
+- **Capacity mitigation.** The free plan provides 1 GB. With 13 ormawa × 40 submissions = 520 submissions per semester, all at 3 MB would use about 1.5 GB; an average of 1 MB about 0.5 GB. Monitor usage monthly; at 70% delete Approved items older than 6 months; Cloudflare R2 is not used in the MVP; if the quota is nearly full, review again with BEM.
 
-#### 5. Role hanya `student` dan `admin`
+#### 5. Roles only `student` and `admin`
 
-- **Perbaikan.** `profiles.role` bertipe `text` dengan check (`mahasiswa`, `pengurus_ormawa`, `pengurus_bem`, `super_admin`), bawaan `mahasiswa`. Tipe enum tidak dipakai karena nilai enum baru tidak bisa dipakai dalam transaksi yang sama saat ditambahkan. `app_role()` membaca role; `is_admin()` dipertahankan sementara sebagai pembungkus (`pengurus_bem` atau `super_admin`) agar policy lama tidak patah, lalu dihapus di tahap 4. Role hanya berubah lewat `ubah_role` oleh Super Admin; tidak bisa mengubah role sendiri atau menurunkan Super Admin terakhir. Dua Super Admin ditetapkan lewat SQL editor.
-- **Mitigasi.** Policy lama yang memakai `is_admin()` bisa terlalu luas atau terlalu sempit; matriks 4 role × operasi diuji sebelum `is_admin()` dihapus. Bila tidak ada Super Admin tersisa, pulihkan lewat SQL editor dashboard dengan `update profiles set role = 'super_admin' where id = ...` (hanya pemilik project). Role dibaca dari tabel, bukan klaim JWT, sehingga perubahan berlaku seketika; bila kelak dipindah ke klaim JWT, perubahan baru berlaku setelah token diperbarui.
+- **Fix.** `profiles.role` is of type `text` with a check (`mahasiswa`, `pengurus_ormawa`, `pengurus_bem`, `super_admin`), default `mahasiswa`. An enum type is not used because a newly added enum value cannot be used in the same transaction. `app_role()` reads the role; `is_admin()` is kept temporarily as a wrapper (`pengurus_bem` or `super_admin`) so old policies do not break, then removed in stage 4. A role changes only through `ubah_role` by the Super Admin; one cannot change one's own role or demote the last Super Admin. Two Super Admins are set through the SQL editor.
+- **Mitigation.** Old policies using `is_admin()` may be too broad or too narrow; the 4 roles × operations matrix is tested before `is_admin()` is removed. If no Super Admin remains, recover through the dashboard SQL editor with `update profiles set role = 'super_admin' where id = ...` (project owner only). The role is read from the table, not a JWT claim, so a change takes effect immediately; if it is later moved to a JWT claim, a change takes effect only after the token is refreshed.
 
-#### 6. `database.ts` salah nama kolom
+#### 6. `database.ts` has wrong column names
 
-- **Perbaikan.** Tipe manual `type/database.ts` dihapus (termasuk `CalenderEvent` yang salah eja dan kolom `create_by`/`create_at`). Tipe dihasilkan dengan `supabase gen types typescript` dari project testing, lewat skrip npm `gen:types`, dijalankan ulang setiap migrasi; klien dibuat sebagai `createClient<Database>`.
-- **Mitigasi.** CLI butuh login atau `SUPABASE_ACCESS_TOKEN`. Bila gagal, salin tipe hasil generator dari dashboard Supabase ke file yang sama (letak menunya dicek saat sampai di langkah ini). Galat kompilasi setelah tipe baru adalah daftar pemakaian kolom lama; diselesaikan per fitur di tahap 3, bukan sekaligus. Tiga halaman yang disembunyikan dikeluarkan dari build agar tidak ikut galat.
+- **Fix.** The manual type file `type/database.ts` is deleted (including the misspelled `CalenderEvent` and the columns `create_by`/`create_at`). Types are generated with `supabase gen types typescript` from the testing project, through the npm script `gen:types`, re-run on every migration; clients are created as `createClient<Database>`.
+- **Mitigation.** The CLI needs a login or `SUPABASE_ACCESS_TOKEN`. If that fails, copy the generated types from the Supabase dashboard into the same file (the menu location is checked when reaching this step). Compile errors after the new types are a list of usages of old columns; they are resolved per feature in stage 3, not all at once. The three hidden pages are excluded from the build so they do not add errors.
 
-#### 7. Skrip menyisipkan data contoh
+#### 7. The script inserts sample data
 
-- **Perbaikan.** Semua `insert` data dihapus dari migrasi. Data contoh dipindah ke `supabase/seed.sql`, dijalankan manual hanya di project testing, dengan judul berawalan `[CONTOH]`. Data galeri dibuang karena halaman galeri tidak memakai database (lihat bagian berikutnya). Skrip lama memakai `on conflict do nothing`, sehingga data contoh terpasang lagi di setiap eksekusi; pola itu tidak dipakai.
-- **Mitigasi.** Bila data contoh sudah masuk ke `web_bem_stikes`, hapus lewat `delete ... where judul like '[CONTOH]%'` atau berdasarkan id yang tertulis di skrip lama; tabel lama diarsipkan di tahap 6 sehingga tidak terbawa ke tabel baru. Daftar periksa tahap 6: `select count(*) ... where judul like '[CONTOH]%'` harus 0.
+- **Fix.** All data `insert`s are removed from migrations. Sample data moves to `supabase/seed.sql`, run manually only in the testing project, with titles prefixed `[CONTOH]`. Gallery data is dropped because the gallery page does not use the database (see the next section). The old script used `on conflict do nothing`, so sample data was re-installed on every run; that pattern is not used.
+- **Mitigation.** If sample data has already entered `web_bem_stikes`, delete it with `delete ... where judul like '[CONTOH]%'` or by the ids written in the old script; the old tables are archived in stage 6 so they are not carried into the new tables. Stage 6 checklist: `select count(*) ... where judul like '[CONTOH]%'` must be 0.
 
-### Halaman `/galeri`, `/dokumen`, `/struktur`: temuan dari kode
+### Pages `/galeri`, `/dokumen`, `/struktur`: findings from the code
 
-Isi ketiga `page.tsx` sudah dibaca. Satu kesimpulan saya sebelumnya salah: `/galeri` tidak memakai tabel `gallery_posts` maupun bucket `bem-gallery`.
+The contents of the three `page.tsx` files have been read. One of my earlier conclusions was wrong: `/galeri` uses neither the `gallery_posts` table nor the `bem-gallery` bucket.
 
-| Halaman | Yang dilakukan kode | Temuan |
+| Page | What the code does | Finding |
 | --- | --- | --- |
-| `/galeri` | Tanpa Supabase. Postingan disimpan di `localStorage` browser (kunci `bem_galeri_dokumentasi_v1`), foto sebagai base64 (maks. 1,5 MB). | Email dan sandi admin tertulis di kode, jadi ikut terkirim ke browser setiap pengunjung. Postingan hanya terlihat di browser pembuatnya. |
-| `/dokumen` | Membaca tabel `documents` dan bucket publik `bem-documents`; admin lewat `useAdminSession`; unggah dan hapus langsung dari browser. | Batas 10 MB hanya di sisi klien; tipe file apa pun diterima dan dilayani publik dari domain BEM. Hapus baris dulu, baru file, sehingga bisa meninggalkan file yatim. |
-| `/struktur` | Nama dan program studi 11 pengurus (pimpinan inti, koordinator kementerian) tertulis di kode; anggota departemen dari `organization_people`; tambah anggota lewat `useAdminSession`. | Ganti kabinet berarti mengubah kode dan deploy ulang. Data pribadi pengurus ada di repo. |
+| `/galeri` | No Supabase. Posts are stored in the browser's `localStorage` (key `bem_galeri_dokumentasi_v1`), photos as base64 (max. 1.5 MB). | The admin email and password are written in the code, so they are sent to every visitor's browser. Posts are visible only in the browser of their creator. |
+| `/dokumen` | Reads table `documents` and public bucket `bem-documents`; admin through `useAdminSession`; upload and delete directly from the browser. | The 10 MB limit exists only on the client side; any file type is accepted and served publicly from BEM's domain. Deletes the row first, then the file, so it can leave an orphan file. |
+| `/struktur` | The names and study programs of 11 officers (core leadership, ministry coordinators) are written in the code; department members come from `organization_people`; adding members goes through `useAdminSession`. | Changing cabinets means changing code and redeploying. Officers' personal data is in the repo. |
 
-**Mengapa tautan dihapus saja tidak cukup.**
+**Why deleting the links is not enough.**
 
-- `/dokumen` dan `/struktur` mengimpor `@/src/hooks/use-admin-session`, yang diganti di tahap 2 dan dihapus di tahap 4. Bila file tetap di `app/`, build gagal.
-- `/galeri` tetap bisa dibuka lewat URL langsung, dan sandi adminnya ada di bundle JavaScript.
+- `/dokumen` and `/struktur` import `@/src/hooks/use-admin-session`, which is replaced in stage 2 and deleted in stage 4. If the files stay in `app/`, the build fails.
+- `/galeri` can still be opened through a direct URL, and its admin password is in the JavaScript bundle.
 
-**Cara menyembunyikan (tahap 1).**
+**How to hide them (stage 1).**
 
-1. `git mv` ketiga file dari `app/` ke `arsip/halaman-disembunyikan/`; riwayat git terjaga.
-2. Tambahkan folder itu ke `exclude` di `tsconfig.json` dan ke pengabaian lint, sehingga tidak ikut kompilasi.
-3. Hapus tautan menu di `components/site-chrome.tsx` (isi menunya dicek di Langkah 3.1).
-4. Hasilnya, ketiga URL memberi 404.
+1. `git mv` the three files from `app/` to `arsip/halaman-disembunyikan/`; git history is preserved.
+2. Add that folder to `exclude` in `tsconfig.json` and to lint ignores, so it is not compiled.
+3. Remove the menu links in `components/site-chrome.tsx` (the menu contents are checked in Step 3.1).
+4. As a result, the three URLs return 404.
 
-**Mitigasi.**
+**Mitigation.**
 
-- Sandi galeri jangan dipakai di akun mana pun; bila repo publik atau sandi itu dipakai di tempat lain, anggap bocor dan gantilah.
-- Bila build memunculkan galat impor dari file yang dipindah, galat itu menunjuk file lain yang memakainya; perbaiki di sana.
-- Bila BEM meminta halaman diaktifkan lagi, tiap halaman dibangun ulang sebagai fitur tersendiri setelah MVP: galeri butuh tabel dan bucket, dokumen butuh bucket dengan batas tipe file, struktur butuh data pimpinan di tabel. Izin menampilkan nama dan program studi pengurus dipastikan dulu ke BEM.
-- Tabel `documents`, `organization_people`, dan `gallery_posts` tidak dibuat di baseline testing; di produksi dipertahankan bersama tabel lama lainnya.
+- Do not use the gallery password on any account; if the repo is public or that password is used elsewhere, treat it as leaked and change it.
+- If the build shows import errors from the moved files, those errors point to other files that use them; fix them there.
+- If BEM asks for the pages to be activated again, each page is rebuilt as its own feature after the MVP: the gallery needs a table and bucket, documents need a bucket with file type limits, structure needs leadership data in a table. Permission to show officers' names and study programs is confirmed with BEM first.
+- Tables `documents`, `organization_people`, and `gallery_posts` are not created in the testing baseline; in production they are kept along with the other old tables.
 
-### Keputusan 13 Des: batas karya, tabel lama, repo publik
+### Decisions of 13 Dec: work limit, old tables, public repo
 
-- Batas unggah karya: 5 per akun per 24 jam, sama dengan aspirasi dan konsultasi.
-- Tabel lama di `web_bem_stikes` dipertahankan, tidak dihapus.
-- Repo GitHub berstatus publik. Apakah sandi admin galeri sama dengan sandi akun lain belum diperiksa.
+- Work upload limit: 5 per account per 24 hours, the same as aspirations and consultations.
+- Old tables in `web_bem_stikes` are kept, not deleted.
+- The GitHub repo is public. Whether the gallery admin password is the same as another account's password has not been checked.
 
-**Perlakuan tabel lama di produksi (rencana tahap 6).** Tabel lama hanya berisi data percobaan, tetapi tetap dipertahankan. Rencananya:
+**Handling old tables in production (stage 6 plan).** The old tables contain only trial data, but are still kept. The plan:
 
-1. Buat schema `arsip_lama` dan pindahkan tabel lama ke sana dengan `ALTER TABLE ... SET SCHEMA`. Datanya tetap ada, tetapi tidak terbuka lewat API karena hanya schema `public` yang diekspos secara bawaan.
-2. `profiles` dimigrasi di tempat supaya akun yang sudah ada tetap punya profil; role `admin` lama dipetakan ke `super_admin` hanya untuk dua akun yang Anda tetapkan.
-3. Bucket lama tetap ada, tetapi policy `storage.objects` yang membuka unggah untuk `anon` dicabut.
-4. Tabel baru dibuat di `public` lewat migrasi berurutan.
+1. Create schema `arsip_lama` and move the old tables there with `ALTER TABLE ... SET SCHEMA`. The data remains, but is not exposed through the API because only schema `public` is exposed by default.
+2. `profiles` is migrated in place so existing accounts keep their profiles; the old role `admin` is mapped to `super_admin` only for the two accounts you designate.
+3. The old buckets remain, but the `storage.objects` policy that opens upload to `anon` is revoked.
+4. New tables are created in `public` through sequential migrations.
 
-Jalur peningkatan ini diuji dulu: jalankan `schema.sql` lama di `web_bem_stikes_testing`, lalu rantai migrasi baru. **Mitigasi:** bila pemindahan schema gagal karena kebergantungan (view, fungsi, foreign key), ganti dengan `ALTER TABLE ... RENAME` ke nama berawalan `lama_`; bila API masih menampilkan tabel lama, cabut hak `anon` dan `authenticated` pada tabel itu.
+This upgrade path is tested first: run the old `schema.sql` in `web_bem_stikes_testing`, then the new migration chain. **Mitigation:** if moving the schema fails because of dependencies (views, functions, foreign keys), replace it with `ALTER TABLE ... RENAME` to names prefixed `lama_`; if the API still shows the old tables, revoke `anon` and `authenticated` rights on those tables.
 
-**Repo publik.** Seluruh kode dan riwayat git terbaca siapa pun. `.env` terbukti tidak pernah dilacak, tetapi email dan sandi admin galeri tertulis di kode dan tetap ada di riwayat git walau file dipindah ke arsip. Langkahnya:
+**Public repo.** All code and git history can be read by anyone. `.env` was proven never to have been tracked, but the gallery admin email and password are written in code and remain in git history even if the file is moved to the archive. The steps:
 
-1. Anda memeriksa apakah sandi itu sama dengan sandi akun lain, dan apakah akun `admin@bemdhb.test` ada di Auth Supabase (`web_bem_stikes` maupun testing). Bila ada, ganti sandinya atau hapus akunnya.
-2. Saya memindai riwayat git untuk secret (string JWT berawalan `eyJ`, `service_role`, kunci Resend berawalan `re_`).
-3. Aktifkan secret scanning dan push protection di GitHub (tersedia untuk repo publik).
+1. You check whether that password is the same as another account's password, and whether the account `admin@bemdhb.test` exists in Supabase Auth (`web_bem_stikes` and testing). If it does, change its password or delete the account.
+2. I scan git history for secrets (JWT strings starting with `eyJ`, `service_role`, Resend keys starting with `re_`).
+3. Enable secret scanning and push protection on GitHub (available for public repos).
 
-**Mitigasi:** bila ada secret di riwayat, cabut dan buat key baru dulu; membersihkan riwayat dengan `git filter-repo` hanya pelengkap, karena salinan lain mungkin sudah ada. Anon key memang publik dan aman bila RLS benar; service role key tidak boleh pernah masuk repo.
+**Mitigation:** if there is a secret in history, revoke it and create a new key first; cleaning history with `git filter-repo` is only supplementary, because other copies may already exist. The anon key is public by design and safe if RLS is correct; the service role key must never enter the repo.
 
-## Kode lama yang diganti
+## Old code being replaced
 
-### Alur autentikasi lama
+### Old authentication flow
 
-- Hanya admin yang login: email dan sandi lewat `signInWithPassword`, formulir ada di halaman `/karya` dan `/aspirasi`. Tidak ada registrasi mahasiswa; pengiriman karya dan aspirasi dilakukan pengunjung tanpa login (`anon`).
-- Hook `useAdminSession` membaca sesi lewat `getSession()` di klien, lalu membaca `profiles.role`; `isAdmin` benar bila `role = 'admin'`. Pemeriksaan ini hanya menentukan tampilan.
-- Moderasi karya dan aspirasi lewat `POST /api/admin/moderate`. Klien mengirim `accessToken` di header `Authorization`; server memanggil `verifyAdminAuthorization` lalu menulis memakai klien `service_role`.
-- Rute yang sama membaca `author_email` karya dengan `service_role` dan mengirim email status lewat Resend bila `RESEND_API_KEY` dan `RESEND_FROM_EMAIL` terisi. Email dinonaktifkan di MVP, jadi rute hanya mengembalikan peringatan.
-- Aspirasi lama menyimpan `author_name` dan flag `anonymous` di tabel yang sama dengan isi; ini digantikan pemisahan `aspirations` dan `aspiration_senders`.
+- Only admins log in: email and password through `signInWithPassword`, with the form on pages `/karya` and `/aspirasi`. There is no student registration; submitting works and aspirations is done by visitors without login (`anon`).
+- The hook `useAdminSession` reads the session through `getSession()` on the client, then reads `profiles.role`; `isAdmin` is true when `role = 'admin'`. This check only determines the display.
+- Moderation of works and aspirations goes through `POST /api/admin/moderate`. The client sends an `accessToken` in the `Authorization` header; the server calls `verifyAdminAuthorization` then writes using the `service_role` client.
+- The same route reads the work's `author_email` with `service_role` and sends a status email through Resend if `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are filled in. Email is disabled in the MVP, so the route only returns a warning.
+- Old aspirations store `author_name` and the `anonymous` flag in the same table as the content; this is replaced by the separation of `aspirations` and `aspiration_senders`.
 
-Hasil pembacaan `lib/supabase/server.ts` dan `lib/supabase/client.ts`: `verifyAdminAuthorization` memverifikasi token lewat `auth.getUser(token)` (diperiksa server Supabase), lalu membaca `profiles.role` dengan klien `service_role`; berkas ini ditandai `server-only`, jadi kunci tidak masuk ke bundel klien. Klien peramban memakai `createClient` dari `@supabase/supabase-js` dengan sesi di penyimpanan peramban, bukan cookie; paket `@supabase/ssr` sudah terpasang tetapi belum dipakai. Rancangan baru memindahkan sesi ke cookie `@supabase/ssr` dengan `getClaims()`.
+Result of reading `lib/supabase/server.ts` and `lib/supabase/client.ts`: `verifyAdminAuthorization` verifies the token through `auth.getUser(token)` (checked by the Supabase server), then reads `profiles.role` with the `service_role` client; this file is marked `server-only`, so the key does not enter the client bundle. The browser client uses `createClient` from `@supabase/supabase-js` with the session in browser storage, not cookies; the `@supabase/ssr` package is installed but not yet used. The new design moves the session to `@supabase/ssr` cookies with `getClaims()`.
 
-| Bagian lama | Pengganti di rancangan baru | Tahap (B) |
+| Old part | Replacement in the new design | Stage (B) |
 | --- | --- | --- |
-| `profiles.role` = `student` atau `admin`, `is_admin()` | Empat role di `profiles`, fungsi bantu per role | Tahap 2 |
-| Token di header, `getSession()` di klien | Sesi cookie `@supabase/ssr`, `getClaims()` di server, `proxy.ts` | Tahap 2 |
-| `/api/admin/moderate` dengan `service_role` | RPC `review_karya` dan penanganan aspirasi tanpa `service_role` di rute | Tahap 3 dan 4 |
-| Kirim tanpa login, `author_email` tersimpan teks biasa | Kirim dengan login, batas 5 per 24 jam | Tahap 3 dan 4 |
+| `profiles.role` = `student` or `admin`, `is_admin()` | Four roles in `profiles`, helper functions per role | Stage 2 |
+| Token in header, `getSession()` on the client | `@supabase/ssr` cookie session, `getClaims()` on the server, `proxy.ts` | Stage 2 |
+| `/api/admin/moderate` with `service_role` | RPC `review_karya` and aspiration handling without `service_role` in routes | Stages 3 and 4 |
+| Submit without login, `author_email` stored as plain text | Submit with login, limit 5 per 24 hours | Stages 3 and 4 |
 
-### Temuan baru dari uji 3.5
+### New finding from test 3.5
 
-Policy `works`, `aspirations`, dan `storage.objects` berlaku untuk `anon` tetapi memanggil `is_admin()`, yang hanya dapat dieksekusi `authenticated`. Di project testing kueri anon ditolak (`42501`) dan halaman tampil kosong tanpa pesan. Migrasi `0002` memberi `EXECUTE` ke `anon`; fungsi hanya mengembalikan boolean dan `false` untuk anon. Perintah Supabase CLI 3.7 menarget lokal secara bawaan, jadi setiap perintah ke database jauh memakai `--remote`.
+The policies on `works`, `aspirations`, and `storage.objects` apply to `anon` but call `is_admin()`, which was executable only by `authenticated`. In the testing project, anon queries were rejected (`42501`) and the page showed empty with no message. Migration `0002` gives `EXECUTE` to `anon`; the function only returns a boolean and `false` for anon. Supabase CLI 3.7 commands target local by default, so every command to a remote database uses `--remote`.
 
-## Hasil verifikasi teknis 3.6 (21 Des 2026)
+## Technical verification results 3.6 (21 Dec 2026)
 
-Tiga dari empat butir terjawab dari halaman resmi; butir SMTP menunggu satu uji email Anda. Dua temuan mengubah rencana: batas email 30 per jam dan batas 30 permintaan per IP per 5 menit.
+Three of the four items were answered from official pages; the SMTP item awaits one email test from you. Two findings changed the plan: the email limit of 30 per hour and the limit of 30 requests per IP per 5 minutes.
 
-| Butir | Hasil | Dampak | Sumber |
+| Item | Result | Impact | Source |
 | --- | --- | --- | --- |
-| Batas body request Vercel | 4,5 MB per permintaan ke fungsi (Hobby); 20 MiB hanya Pro dan Enterprise (beta, perlu memori 4 GB). Respons juga 4,5 MB kecuali streaming. Fungsi Hobby: durasi maks 300 dtk, wilayah bawaan `iad1`. | Berkas di atas sekitar 4 MB lewat fungsi akan gagal (413). Karena karya dibatasi 2 MB (keputusan 22 Des) dan dokumen konsultasi 3 MB, unggahan tetap lewat Route Handler; signed upload URL hanya diperlukan bila batas dinaikkan. Angka "karya 5 MB" di catatan 3.6 merujuk bucket lama `works-files` dan tidak berlaku. | [Vercel Functions Limits](https://vercel.com/docs/functions/limitations) |
-| Ketentuan Hobby | Kutipan: “You shall only use the Services under a Hobby plan for your personal or non-commercial use.” Istilah “commercial” tidak didefinisikan. Melebihi kuota membuat tim Hobby dapat dijeda (biasanya 30 hari). | Penggunaan oleh organisasi mahasiswa non-profit kemungkinan wajar, tetapi dikerjakan vendor dan publik: perlu keputusan pemilik produk, tanpa kepastian tertulis dari Vercel. | [Vercel Terms](https://vercel.com/terms), [Fair Use](https://vercel.com/docs/limits/fair-use-guidelines) |
-| Hook Before User Created | Tabel “Available on Plan” memuat hook ini untuk Free dan Pro. Dapat berupa fungsi Postgres atau HTTP; penolakan memakai objek `error` dengan `http_code` 4xx dan pesan. | Pembatasan domain email kampus bisa dilakukan di paket gratis. | [Auth Hooks](https://supabase.com/docs/guides/auth/auth-hooks), [Before User Created](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook) |
-| SMTP bawaan Supabase | Hanya ke alamat anggota tim project, 2 pesan per jam, “not meant for production use”. Dengan SMTP khusus dari dashboard: ke semua alamat, 30 pesan per jam (dapat diubah). | Registrasi mahasiswa wajib memakai SMTP khusus; 30 per jam membatasi pendaftaran serentak. | [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp) |
-| Resend gratis | 100 email per hari dan 3.000 per bulan; maksimum 3 domain terverifikasi. Syarat domain sendiri untuk mengirim ke alamat sembarang tidak dinyatakan di halaman batas. | 100 per hari membatasi pendaftaran ke 100 akun per hari. | [Resend limits](https://resend.com/docs/knowledge-base/resend-sending-limits) |
-| Batas auth per IP | Bawaan 30 permintaan per 5 menit per IP untuk signup, recover, resend, magiclink, otp, user. | Banyak mahasiswa dari satu jaringan kampus bisa terkena batas yang sama. | [Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits) |
-| Penjedaan project gratis | Dijeda bila aktivitas database rendah selama 7 hari; email peringatan sekitar seminggu sebelumnya. Aktivitas: beberapa permintaan per hari dari aplikasi atau membuka dashboard. Dapat dipulihkan hingga 1 tahun. Resmi tidak memakai istilah keep-alive. | Pinger terjadwal yang membaca tabel setiap hari cukup; tidak ada jaminan resmi. | [Project Pausing](https://supabase.com/docs/guides/platform/free-project-pausing) |
+| Vercel request body limit | 4.5 MB per request to a function (Hobby); 20 MiB only Pro and Enterprise (beta, needs 4 GB memory). Responses are also 4.5 MB unless streamed. Hobby functions: max duration 300 s, default region `iad1`. | Files above about 4 MB through a function will fail (413). Because works are limited to 2 MB (decision of 22 Dec) and consultation documents to 3 MB, uploads stay through the Route Handler; a signed upload URL is needed only if the limit is raised. The figure "karya 5 MB" in the 3.6 note refers to the old bucket `works-files` and does not apply. | [Vercel Functions Limits](https://vercel.com/docs/functions/limitations) |
+| Hobby terms | Quote: “You shall only use the Services under a Hobby plan for your personal or non-commercial use.” The term “commercial” is not defined. Exceeding quotas can cause a Hobby team to be paused (usually 30 days). | Use by a non-profit student organization is probably reasonable, but it is built by a vendor and public: needs a product owner decision, without written certainty from Vercel. | [Vercel Terms](https://vercel.com/terms), [Fair Use](https://vercel.com/docs/limits/fair-use-guidelines) |
+| Before User Created hook | The “Available on Plan” table lists this hook for Free and Pro. It can be a Postgres function or HTTP; rejection uses an `error` object with a 4xx `http_code` and a message. | Restricting campus email domains can be done on the free plan. | [Auth Hooks](https://supabase.com/docs/guides/auth/auth-hooks), [Before User Created](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook) |
+| Supabase built-in SMTP | Only to addresses of project team members, 2 messages per hour, “not meant for production use”. With custom SMTP from the dashboard: to all addresses, 30 messages per hour (changeable). | Student registration must use custom SMTP; 30 per hour limits simultaneous sign-ups. | [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp) |
+| Resend free | 100 emails per day and 3,000 per month; maximum 3 verified domains. The requirement of an own domain to send to arbitrary addresses is not stated on the limits page. | 100 per day limits sign-ups to 100 accounts per day. | [Resend limits](https://resend.com/docs/knowledge-base/resend-sending-limits) |
+| Auth limit per IP | Default 30 requests per 5 minutes per IP for signup, recover, resend, magiclink, otp, user. | Many students from one campus network can hit the same limit. | [Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits) |
+| Free project pausing | Paused if database activity is low for 7 days; a warning email about a week before. Activity: a few requests per day from the app or opening the dashboard. Can be restored for up to 1 year. Officially the term keep-alive is not used. | A scheduled pinger that reads a table every day is enough; there is no official guarantee. | [Project Pausing](https://supabase.com/docs/guides/platform/free-project-pausing) |
 
-Yang belum terjawab: apakah email dari `@utb-univ.ac.id` benar-benar sampai ke kotak masuk lewat SMTP khusus (hanya bisa diuji dengan kotak surat nyata), dan apakah Resend memerlukan domain milik sendiri.
+Still unanswered: whether email from `@utb-univ.ac.id` actually reaches the inbox through custom SMTP (can only be tested with a real mailbox), and whether Resend requires an own domain.
 
-## Keputusan 21 Des: hosting dan domain email
+## Decisions of 21 Dec: hosting and email domain
 
-- Hosting: Vercel Hobby diterima. Alternatif migrasi ke depan: Cloudflare Pages dengan Workers, dan Netlify. Kode tidak boleh bergantung pada fitur khusus Vercel agar jalur keluar tetap terbuka.
-- Domain email autentikasi bersifat fleksibel. Daftar domain yang boleh mendaftar disimpan sebagai data di `signup_email_domains` dan mencakup domain kampus, `@utb-univ.ac.id` (uji), dan `@gmail.com` untuk mahasiswa baru yang belum punya email kampus. Domain email tidak lagi membuktikan keanggotaan kampus; role pengurus tetap diberikan manual oleh Super Admin.
-- Domain pengirim email: belum ada (dianggap tidak ada). Uji pengiriman email verifikasi: masuk ke folder spam.
-- Dampak: akun `@gmail.com` dapat dibuat siapa pun, sehingga konfirmasi email, batas 5 kiriman per 24 jam, dan CAPTCHA saat pendaftaran (tersedia di Supabase) menjadi mitigasi utama penyalahgunaan.
+- Hosting: Vercel Hobby is accepted. Future migration alternatives: Cloudflare Pages with Workers, and Netlify. Code must not depend on Vercel-specific features so the exit path stays open.
+- The auth email domain is flexible. The list of domains allowed to register is stored as data in `signup_email_domains` and includes the campus domain, `@utb-univ.ac.id` (testing), and `@gmail.com` for new students who do not yet have a campus email. An email domain no longer proves campus membership; officer roles are still assigned manually by the Super Admin.
+- Sender email domain: none yet (assumed not to exist). Verification email delivery test: lands in the spam folder.
+- Impact: an `@gmail.com` account can be created by anyone, so email confirmation, the limit of 5 submissions per 24 hours, and CAPTCHA at sign-up (available in Supabase) become the main mitigations against abuse.

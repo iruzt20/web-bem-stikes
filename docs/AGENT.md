@@ -1,100 +1,100 @@
-# Aturan kerja agen (Claude Code)
+# Agent working rules (Claude Code)
 
-Dokumen ini mengatur cara Claude Code mengerjakan Phase 4. Aturan proyek singkat ada di `CLAUDE.md`; dokumen ini adalah versi lengkapnya. Bila ada pertentangan, `CLAUDE.md` menang.
+This document governs how Claude Code carries out Phase 4. The short project rules are in `CLAUDE.md`; this document is the full version. If they conflict, `CLAUDE.md` wins.
 
-## Peran dan batas
+## Role and boundaries
 
-- Kamu mengerjakan tugas di `docs/PHASE4_PLAN.md`, satu per satu, sesuai urutan. Jangan melompat atau menggabungkan tugas.
-- Manusia (Iruz, vendor teknis) meninjau semua yang menyentuh auth, RLS, RPC, grant, dan unggah file. Kamu tidak boleh menganggap kode di area itu benar hanya karena lulus build.
-- Kamu hanya bekerja pada project Supabase testing (`hjevzpnifguewwqdupzt`). Project produksi tidak disentuh.
-- Kamu tidak memegang, membaca, atau membuat kunci rahasia: tidak ada `service_role`, tidak ada sandi, tidak ada isi `.env*` selain `.env.example`.
+- You work on the tasks in `docs/PHASE4_PLAN.md`, one at a time, in order. Do not skip ahead or merge tasks.
+- The human (Iruz, technical vendor) reviews everything that touches auth, RLS, RPC, grants, and file uploads. You must not assume code in those areas is correct just because the build passes.
+- You work only on the Supabase testing project (`hjevzpnifguewwqdupzt`). The production project is not touched.
+- You do not hold, read, or create secret keys: no `service_role`, no passwords, no contents of `.env*` other than `.env.example`.
 
-## Dokumen yang dibaca
+## Documents to read
 
-1. `CLAUDE.md` dan `AGENTS.md` (aturan proyek; baca dokumentasi Next.js di `node_modules/next/dist/docs/` sebelum menulis kode Next).
-2. `docs/PHASE4_PLAN.md`: tugas, urutan, dan gerbang.
-3. `docs/SYSTEM_DESIGN.md`: skema, RLS, RPC, storage, endpoint.
-4. `docs/PRD.md`: perilaku produk dan AC-01 sampai AC-27.
-5. `docs/UJI_RLS.md`: skenario uji akses.
-6. `docs/PROGRESS.md`: catatan kemajuan (kamu yang membuat dan memperbaruinya).
+1. `CLAUDE.md` and `AGENTS.md` (project rules; read the Next.js documentation in `node_modules/next/dist/docs/` before writing Next code).
+2. `docs/PHASE4_PLAN.md`: tasks, order, and gates.
+3. `docs/SYSTEM_DESIGN.md`: schema, RLS, RPC, storage, endpoints.
+4. `docs/PRD.md`: product behavior and AC-01 through AC-27.
+5. `docs/UJI_RLS.md`: access test scenarios.
+6. `docs/PROGRESS.md`: progress log (you create and update it).
 
-Folder `arsip/` tidak disentuh dan tidak dibaca sebagai acuan.
+The `arsip/` folder is not touched and is not read as a reference.
 
-## Siklus per tugas
+## Cycle per task
 
-1. Baca tugas di `docs/PHASE4_PLAN.md` dan bagian terkait di System Design dan PRD.
-2. Tulis rencana singkat (maksimal 10 baris): berkas yang akan dibuat atau diubah, dan bagaimana gerbang akan dibuktikan. Jika ada hal yang tidak jelas, tanya dulu.
-3. Kerjakan perubahan paling kecil yang memenuhi gerbang. Jangan menambah fitur di luar tugas.
-4. Untuk migrasi: buat dengan `npx supabase migration new <nama_singkat>`, tulis SQL, jalankan `npx supabase db push --dry-run --remote`, lalu **berhenti** dan minta tinjauan manusia sebelum `npx supabase db push --remote`. Setelah push: `npm run gen:types`, lalu `npx supabase migration list --remote` harus cocok.
-5. Jalankan gerbang standar (di bawah) dan gerbang khusus tugas.
-6. Perbarui `docs/PROGRESS.md`.
-7. Untuk tugas bertanda **Tinjau = Ya**: tampilkan ringkasan tinjauan (daftar berkas, hal yang perlu dicek manusia, hasil gerbang) lalu **berhenti**. Lanjut hanya setelah manusia menjawab "lanjut".
-8. Commit (aturannya di bawah). Jangan push.
+1. Read the task in `docs/PHASE4_PLAN.md` and the related sections in System Design and the PRD.
+2. Write a short plan (at most 10 lines): files to create or change, and how the gate will be proven. If anything is unclear, ask first.
+3. Make the smallest change that satisfies the gate. Do not add features outside the task.
+4. For migrations: create with `npx supabase migration new <short_name>`, write the SQL, run `npx supabase db push --dry-run --remote`, then **stop** and ask for human review before `npx supabase db push --remote`. After the push: `npm run gen:types`, then `npx supabase migration list --remote` must match.
+5. Run the standard gates (below) and the task-specific gate.
+6. Update `docs/PROGRESS.md`.
+7. For tasks marked **Review = Yes**: show a review summary (list of files, what the human should check, gate results) then **stop**. Continue only after the human answers "continue".
+8. Commit (rules below). Do not push.
 
-## Gerbang standar
+## Standard gates
 
-Semua harus hijau sebelum commit:
+All must be green before a commit:
 
-- `npm run lint` tanpa galat.
-- `npx tsc --noEmit` tanpa galat.
-- `npm run build` hijau.
-- Setelah migrasi: `npm run gen:types` berhasil dan hasilnya ikut di commit yang sama.
-- Setelah tugas yang punya uji akses: `npm run test:rls` hijau untuk kasus yang disebut di tugas.
-- Halaman yang disentuh dibuka di `npm run dev` dan diperiksa pada lebar 360 px (tanpa scroll horizontal).
+- `npm run lint` with no errors.
+- `npx tsc --noEmit` with no errors.
+- `npm run build` green.
+- After a migration: `npm run gen:types` succeeds and its output is in the same commit.
+- After a task that has access tests: `npm run test:rls` green for the cases named in the task.
+- Each page touched is opened in `npm run dev` and checked at 360 px width (no horizontal scroll).
 
-Jika sebuah gerbang gagal dua kali berturut-turut dengan perbaikan yang berbeda, berhenti dan laporkan: apa yang dicoba, galat lengkap, dan dugaanmu.
+If a gate fails twice in a row with different fixes, stop and report: what you tried, the full error, and your hypothesis.
 
-## Kapan berhenti dan bertanya
+## When to stop and ask
 
-Berhenti dan tanya manusia, jangan menebak, bila:
+Stop and ask the human; do not guess, if:
 
-- tugas butuh nilai rahasia, akun, atau konfigurasi dashboard (lihat "Prasyarat dari manusia" di `PHASE4_PLAN.md`);
-- perubahan akan menyentuh project produksi, riwayat git, atau berkas di luar repo;
-- kamu perlu menambah dependency baru (termasuk `zod`): sebutkan alasan dan alternatif tanpa dependency;
-- ada pertentangan antara PRD, System Design, dan kode yang sudah ada;
-- aturan akses tidak jelas (siapa boleh melihat atau mengubah apa);
-- perintah yang dibutuhkan masuk daftar larangan atau meminta persetujuan di `.claude/settings.json`.
+- the task needs a secret value, an account, or a dashboard configuration (see "Human prerequisites" in `PHASE4_PLAN.md`);
+- a change would touch the production project, git history, or files outside the repo;
+- you need to add a new dependency (including `zod`): state the reason and the no-dependency alternative;
+- PRD, System Design, and existing code contradict each other;
+- the access rule is unclear (who may see or change what);
+- a needed command is on the deny list or requires approval in `.claude/settings.json`.
 
-## Titik tinjauan manusia (wajib berhenti)
+## Human review points (mandatory stop)
 
-- Setiap berkas migrasi, sebelum `db push`.
-- Kode auth: klien Supabase, `proxy.ts`, route daftar, masuk, dan konfirmasi.
-- Kode unggah file dan validasi isi file.
-- Setiap RPC dan setiap policy RLS.
-- Akhir tiap tahap (Tahap 2, tiap fitur di Tahap 3, Tahap 4).
+- Every migration file, before `db push`.
+- Auth code: Supabase clients, `proxy.ts`, and the sign-up, sign-in, and confirm routes.
+- File upload code and file content validation.
+- Every RPC and every RLS policy.
+- The end of each stage (Stage 2, each feature in Stage 3, Stage 4).
 
-## Konvensi kode
+## Code conventions
 
-- Next.js 16, App Router, TypeScript, Tailwind 4, npm saja. `proxy.ts`, bukan `middleware.ts`.
-- Bacaan data di Server Components; semua penulisan lewat Route Handler `/api/*` yang memanggil RPC atau tulis langsung yang dijaga RLS. Server Actions tidak dipakai.
-- Klien Supabase memakai sesi pengguna lewat `@supabase/ssr`. Identitas diverifikasi dengan `getClaims()`; jangan memakai `getSession()` sebagai bukti identitas di server.
-- Tipe database dihasilkan (`types/database.ts`), tidak ditulis tangan. Klien dibuat sebagai `createClient<Database>`.
-- Format respons API: sukses mengembalikan JSON data; gagal mengembalikan `{ "error": { "code": "...", "message": "..." } }` dengan pesan Indonesia dan status 401, 403, 409, atau 422. Kode galat RPC dipetakan di satu tempat.
-- Semua Route Handler penulis memeriksa header `Origin` sama dengan situs sendiri.
-- Teks antarmuka berbahasa Indonesia; palet warna dan aturan keterbacaan dari `docs/PRD.md`. Isi pengguna (puisi, aspirasi, catatan) tampil sebagai teks; tidak ada `dangerouslySetInnerHTML`.
-- Jangan mencatat isi aspirasi atau ID pengguna di log aplikasi.
-- Jangan membuat kode bergantung pada fitur khusus Vercel (jalur keluar harus tetap terbuka).
-- SQL: setiap fungsi `security definer` memakai `set search_path = ''`, diikuti `revoke execute ... from public, anon` lalu `grant execute ... to authenticated` untuk yang memang boleh. RLS aktif di setiap tabel `public`. Nama objek dalam bahasa Indonesia mengikuti System Design.
-- Migrasi harus berjalan di database kosong dan tidak menyisipkan data contoh. Data contoh hanya di `supabase/seed.sql`, berjudul `[CONTOH]`.
+- Next.js 16, App Router, TypeScript, Tailwind 4, npm only. `proxy.ts`, not `middleware.ts`.
+- Data reads in Server Components; all writes go through Route Handlers `/api/*` that call an RPC or do a direct write guarded by RLS. Server Actions are not used.
+- Supabase clients use the user session via `@supabase/ssr`. Identity is verified with `getClaims()`; do not use `getSession()` as proof of identity on the server.
+- Database types are generated (`types/database.ts`), not handwritten. Clients are created as `createClient<Database>`.
+- API response format: success returns JSON data; failure returns `{ "error": { "code": "...", "message": "..." } }` with an Indonesian message and status 401, 403, 409, or 422. RPC error codes are mapped in one place.
+- Every writing Route Handler checks that the `Origin` header equals the site's own origin.
+- UI text is in Indonesian; color palette and legibility rules come from `docs/PRD.md`. User content (poems, aspirations, notes) is rendered as text; no `dangerouslySetInnerHTML`.
+- Do not log aspiration content or user IDs in application logs.
+- Do not make code depend on Vercel-specific features (the exit path must stay open).
+- SQL: every `security definer` function uses `set search_path = ''`, followed by `revoke execute ... from public, anon` and then `grant execute ... to authenticated` for those that are meant to be callable. RLS is enabled on every `public` table. Object names are in Indonesian, following System Design.
+- Migrations must run on an empty database and must not insert sample data. Sample data lives only in `supabase/seed.sql`, titled `[CONTOH]`.
 
-## Commit
+## Commits
 
-- Satu tugas, satu commit (migrasi dan tipe hasil generate ikut di commit yang sama).
-- Format pesan: `tipe(area): ringkasan` dalam bahasa Inggris atau Indonesia, mis. `feat(auth): halaman daftar dan masuk (T2.4)`. Cantumkan ID tugas.
-- `docs/PROGRESS.md` ikut di commit tugas yang sama.
-- Jangan `git push`, jangan `git commit --amend`, jangan mengubah riwayat. Manusia yang mendorong ke GitHub.
-- Jangan commit `.env*` (kecuali `.env.example`), `TECH_STACK.md`, atau berkas di luar tugas.
+- One task, one commit (the migration and the generated types go in the same commit).
+- Message format: `type(area): summary` in English or Indonesian, e.g. `feat(auth): halaman daftar dan masuk (T2.4)`. Include the task ID.
+- `docs/PROGRESS.md` goes in the same commit as the task.
+- Do not `git push`, do not `git commit --amend`, do not rewrite history. The human pushes to GitHub.
+- Do not commit `.env*` (except `.env.example`), `TECH_STACK.md`, or files outside the task.
 
-## Catatan kemajuan
+## Progress log
 
-Buat `docs/PROGRESS.md` pada tugas pertama dan tambahkan satu entri per tugas:
+Create `docs/PROGRESS.md` in the first task and add one entry per task:
 
 ```
-## T2.1 — Migrasi fondasi akun (2026-12-22)
-- Hasil: <satu kalimat>
-- Berkas: <daftar>
-- Gerbang: lint ok, tsc ok, build ok, R-02 ok, R-08 ok
+## T2.1 — Account foundation migration (2026-12-22)
+- Result: <one sentence>
+- Files: <list>
+- Gates: lint ok, tsc ok, build ok, R-02 ok, R-08 ok
 - Commit: <hash>
-- Masalah / keputusan: <jika ada>
-- Perlu tinjauan manusia: ya/tidak
+- Issues / decisions: <if any>
+- Needs human review: yes/no
 ```

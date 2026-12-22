@@ -1,40 +1,40 @@
-# Prompt pembuka sesi untuk Claude Code
+# Opening prompts for Claude Code sessions
 
-Tempel salah satu teks di bawah di awal sesi Claude Code (dijalankan dari folder repo, cabang `migrasi-b`). Setiap sesi mengerjakan satu tahap atau satu fitur, lalu berhenti.
+Paste one of the texts below at the start of a Claude Code session (run from the repo folder, branch `migrasi-b`). Each session handles one stage or one feature, then stops.
 
-## Sesi pertama: Tahap 2
-
-```
-Baca CLAUDE.md, lalu docs/AGENT.md, docs/PHASE4_PLAN.md, docs/SYSTEM_DESIGN.md, docs/PRD.md, dan docs/UJI_RLS.md. Ringkas dalam 10 baris apa yang akan kamu kerjakan dan hal apa yang kamu butuhkan dari saya, tanpa mengubah apa pun.
-
-Setelah saya jawab, kerjakan Tahap 2 (T2.1 sampai T2.7) mengikuti docs/AGENT.md. Saya meminta commit untuk setiap tugas yang gerbangnya hijau, sesuai pesan commit di docs/AGENT.md. Jangan push. Berhenti di setiap tugas bertanda Tinjau = Ya dan tunggu "lanjut". Berhenti sebelum db push dan tunggu persetujuan saya. Jangan membaca atau membuat berkas .env* selain .env.example.
-```
-
-## Sesi fitur (Tahap 3)
-
-Ganti bagian dalam kurung.
+## First session: Stage 2
 
 ```
-Lanjutkan Phase 4. Baca docs/PROGRESS.md untuk melihat posisi terakhir, lalu baca bagian terkait di docs/PHASE4_PLAN.md, docs/SYSTEM_DESIGN.md, docs/PRD.md, dan docs/UJI_RLS.md.
+Read CLAUDE.md, then docs/AGENT.md, docs/PHASE4_PLAN.md, docs/SYSTEM_DESIGN.md, docs/PRD.md, and docs/UJI_RLS.md. Summarize in 10 lines what you will do and what you need from me, without changing anything.
 
-Kerjakan [3.2 Karya] saja, mulai dari [T3.2.1]. Aturan commit, berhenti, dan tinjauan sama seperti docs/AGENT.md. Saya sudah menyiapkan [P2, P3]. Jangan mengerjakan fitur lain.
+After I answer, do Stage 2 (T2.1 through T2.7) following docs/AGENT.md. I will ask for a commit for each task whose gates are green, using the commit message format in docs/AGENT.md. Do not push. Stop at every task marked Review = Yes and wait for "continue". Stop before db push and wait for my approval. Do not read or create any .env* file other than .env.example.
 ```
 
-## Sesi pembersihan (Tahap 4)
+## Feature session (Stage 3)
+
+Replace the parts in brackets.
 
 ```
-Lanjutkan Phase 4 dari T4.1. Baca docs/PROGRESS.md dan docs/PHASE4_PLAN.md. Kerjakan Tahap 4 (cabut jalur lama) mengikuti docs/AGENT.md; berhenti di setiap tugas bertanda Tinjau = Ya. Setelah T4.3 buat tabel status AC-01 sampai AC-27 di docs/PROGRESS.md.
+Continue Phase 4. Read docs/PROGRESS.md to see the last position, then read the relevant sections of docs/PHASE4_PLAN.md, docs/SYSTEM_DESIGN.md, docs/PRD.md, and docs/UJI_RLS.md.
+
+Do only [3.2 Karya], starting from [T3.2.1]. Commit, stop, and review rules are the same as in docs/AGENT.md. I have prepared [P2, P3]. Do not work on any other feature.
 ```
 
-## Bila agen macet atau melenceng
+## Cleanup session (Stage 4)
 
 ```
-Berhenti. Jangan ubah apa pun lagi. Tulis: (1) tugas yang sedang dikerjakan, (2) apa yang sudah kamu ubah (git status dan git diff --stat), (3) galat atau keraguanmu, (4) dua pilihan langkah berikutnya beserta risikonya.
+Continue Phase 4 from T4.1. Read docs/PROGRESS.md and docs/PHASE4_PLAN.md. Do Stage 4 (remove the old paths) following docs/AGENT.md; stop at every task marked Review = Yes. After T4.3, create a status table for AC-01 through AC-27 in docs/PROGRESS.md.
 ```
 
-## Hal yang harus saya lakukan sebagai manusia
+## When the agent is stuck or drifting
 
-- Siapkan prasyarat P1 sampai P7 di `docs/PHASE4_PLAN.md` sebelum tugas yang membutuhkannya.
-- Baca ringkasan tinjauan di setiap titik berhenti; periksa terutama SQL, grant, policy, dan kode auth dan unggah file.
-- Dorong ke GitHub sendiri (`git push`) bila ingin melihat Preview di Vercel.
-- Jangan menempel kunci atau sandi ke sesi Claude Code.
+```
+Stop. Do not change anything else. Write: (1) the task you are working on, (2) what you have changed (git status and git diff --stat), (3) your error or doubt, (4) two options for the next step with their risks.
+```
+
+## What I must do as the human
+
+- Prepare prerequisites P1 through P7 in `docs/PHASE4_PLAN.md` before the tasks that need them.
+- Read the review summary at every stop point; check SQL, grants, policies, and auth and upload code in particular.
+- Push to GitHub myself (`git push`) when I want to see the Preview on Vercel.
+- Never paste keys or passwords into a Claude Code session.

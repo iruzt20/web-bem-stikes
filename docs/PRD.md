@@ -1,251 +1,252 @@
-# PRD (versi kerja untuk pengembangan)
+# PRD (working version for development)
 
-Status: PRD v1.0 disetujui 21 Des 2026, ditambah perubahan di bawah. Bila isi bagian PRD di bawah bertentangan dengan tabel Perubahan, **tabel Perubahan yang berlaku**. Sumber asli: dokumen "PRD v1.0 — Aplikasi Web BEM".
+Status: PRD v1.0 approved 21 Dec 2026, plus the changes below. If a PRD section below conflicts with the Changes table, **the Changes table prevails**. Original source: the document "PRD v1.0 — BEM Web Application".
 
-## Perubahan sejak v1.0
+## Changes since v1.0
 
-| No | Topik | Ketentuan yang berlaku | Menimpa |
+| No | Topic | Provision in force | Overrides |
 | --- | --- | --- | --- |
-| 1 | Domain email | Daftar domain yang boleh mendaftar disimpan sebagai data di tabel `signup_email_domains` dan dicek oleh Before User Created hook. Isi awal: domain kampus, `utb-univ.ac.id` (uji), dan `gmail.com` (mahasiswa baru tanpa email kampus). Domain tidak lagi membuktikan keanggotaan kampus; role pengurus tetap diberikan manual oleh Super Admin. | `@bemdhb.test`, `@bemdhb.ac.id`; AC-01 berarti domain di luar daftar ditolak |
-| 2 | Hosting | Vercel Hobby diterima. Kode tidak boleh bergantung pada fitur khusus Vercel (jalur keluar: Cloudflare Pages dengan Workers, atau Netlify). | "Hosting direncanakan di Vercel" |
-| 3 | Storage | Hanya Supabase Storage, dua bucket privat. Cloudflare R2 tidak dipakai. | Semua penyebutan migrasi ke R2 |
-| 4 | Batas kirim | 5 aspirasi, 5 pengajuan konsultasi, dan 5 karya per akun per 24 jam, ditegakkan di database. | "Rate limit" yang tidak berangka |
-| 5 | Retensi | Pembersihan file 6 bulan dilakukan manual dan hanya untuk item yang sudah selesai (Approved). Tidak ada pekerjaan otomatis di Phase 4. | Titik awal retensi yang terbuka |
-| 6 | Email notifikasi | Nonaktif. Kode Resend tidak diaktifkan dan dicabut di tahap 4. | Email status karya |
-| 7 | Email autentikasi | SMTP Gmail (sandi aplikasi) untuk MVP; akun diganti ke Gmail khusus BEM sebelum UAT. Batas 500 email per hari. | SMTP eksternal tanpa penyedia |
-| 8 | CAPTCHA | Wajib saat pendaftaran (Cloudflare Turnstile atau hCaptcha, didukung Supabase). | Tidak disebut |
-| 9 | Kalender | Waktu memakai `event_start` (wajib) dan `event_end` (opsional), keduanya `timestamptz`, tampil WIB; tabel bernama `calendar_events`. | Kolom `event_date` dan `event_time` |
-| 10 | Halaman tersembunyi | `/galeri`, `/dokumen`, `/struktur` berada di `arsip/` dan tidak dibangun di MVP. | Tidak disebut |
-| 11 | Unggah file | Lewat Route Handler (maks. 3 MB, termasuk overhead multipart) karena muat di batas 4,5 MB request fungsi Vercel; server memeriksa isi file. Signed upload URL hanya dipakai bila batas ukuran dinaikkan di atas sekitar 4 MB. | Tidak disebut |
-| 12 | Jadwal | Batas 48 jam tidak lagi mengikat. Pekerjaan dikerjakan per tahap dengan gerbang uji. Rilis publik menunggu UAT oleh 2 Pengurus BEM dan 2 Pengurus Ormawa dengan AC-01 sampai AC-27. | "48 jam" |
-| 13 | Status PRD | PRD v1.0 disetujui pemilik produk pada 21 Des 2026. | "Menunggu persetujuan" |
+| 1 | Email domain | The list of domains allowed to register is stored as data in table `signup_email_domains` and checked by the Before User Created hook. Initial contents: the campus domain, `utb-univ.ac.id` (testing), and `gmail.com` (new students without a campus email). A domain no longer proves campus membership; officer roles are still assigned manually by the Super Admin. | `@bemdhb.test`, `@bemdhb.ac.id`; AC-01 now means a domain outside the list is rejected |
+| 2 | Hosting | Vercel Hobby is accepted. Code must not depend on Vercel-specific features (exit path: Cloudflare Pages with Workers, or Netlify). | "Hosting is planned on Vercel" |
+| 3 | Storage | Supabase Storage only, two private buckets. Cloudflare R2 is not used. | Every mention of migrating to R2 |
+| 4 | Submission limit | 5 aspirations, 5 consultation submissions, and 5 works per account per 24 hours, enforced in the database. | The unquantified "rate limit" |
+| 5 | Retention | The 6-month file cleanup is manual and only for completed (Approved) items. There is no automated job in Phase 4. | The open retention start point |
+| 6 | Notification email | Disabled. The Resend code is not activated and is removed in stage 4. | Work status email |
+| 7 | Auth email | Gmail SMTP (app password) for the MVP; the account is switched to a BEM-only Gmail before UAT. Limit of 500 emails per day. | External SMTP without a provider |
+| 8 | CAPTCHA | Required at sign-up (Cloudflare Turnstile or hCaptcha, supported by Supabase). | Not mentioned |
+| 9 | Calendar | Time uses `event_start` (required) and `event_end` (optional), both `timestamptz`, displayed in WIB; the table is named `calendar_events`. | Columns `event_date` and `event_time` |
+| 10 | Hidden pages | `/galeri`, `/dokumen`, `/struktur` are in `arsip/` and are not built in the MVP. | Not mentioned |
+| 11 | File upload | Through a Route Handler (max. 3 MB, including multipart overhead) because it fits within Vercel's 4.5 MB function request limit; the server checks file content. A signed upload URL is used only if the size limit is raised above about 4 MB. | Not mentioned |
+| 12 | Schedule | The 48-hour limit no longer binds. Work proceeds in stages with test gates. Public release waits for UAT by 2 BEM Officers and 2 Ormawa Officers against AC-01 through AC-27. | "48 hours" |
+| 13 | PRD status | PRD v1.0 was approved by the product owner on 21 Dec 2026. | "Awaiting approval" |
 
-Role di database memakai nilai teks `mahasiswa`, `pengurus_ormawa`, `pengurus_bem`, `super_admin`. Status memakai nilai huruf kecil: karya `menunggu`, `disetujui`, `ditolak`; aspirasi `diterima`, `diproses`, `selesai`, `spam`, `ditolak`; konsultasi `submitted`, `review`, `approved`, `rejected`.
+Roles in the database use the text values `mahasiswa`, `pengurus_ormawa`, `pengurus_bem`, `super_admin`. Statuses use lowercase values: work `menunggu`, `disetujui`, `ditolak`; aspiration `diterima`, `diproses`, `selesai`, `spam`, `ditolak`; consultation `submitted`, `review`, `approved`, `rejected`.
 
-# Isi PRD v1.0
+# PRD v1.0 content
 
-## Ringkasan dan tujuan
+## Summary and goals
 
-Aplikasi web BEM menyatukan kalender kegiatan, karya mahasiswa, aspirasi, dan konsultasi organisasi dalam satu platform gratis untuk 100-500 pengguna, dapat dibuka di browser desktop dan mobile.
+The BEM web app unites the event calendar, student works, aspirations, and organization consultations in one free platform for 100-500 users, usable in desktop and mobile browsers.
 
-**Pemilik produk:** Wakil Ketua BEM (penyetuju PRD). **Vendor:** pengembang dan pengelola teknis (penyusun dokumen ini).
+**Product owner:** Deputy Chair of BEM (approver of the PRD). **Vendor:** the technical developer and maintainer (author of this document).
 
-**Teknologi:** Next.js (frontend dan backend), Supabase PostgreSQL dan Supabase Storage, GitHub. Hosting direncanakan di Vercel dan diverifikasi di fase persiapan teknis. Anggaran infrastruktur gratis.
+**Technology:** Next.js (frontend and backend), Supabase PostgreSQL and Supabase Storage, GitHub. Hosting is planned on Vercel and verified in the technical preparation phase. The infrastructure budget is free.
 
-**Tujuan produk**
+**Product goals**
 
-- Publik dapat melihat agenda kegiatan dan karya mahasiswa tanpa login.
-- Pengajuan konsultasi organisasi mahasiswa (ormawa) ke BEM berjalan dalam alur yang terlacak, lengkap dengan riwayat perbaikan.
-- Mahasiswa dapat menyampaikan aspirasi dengan identitas yang disembunyikan dari pengurus BEM.
+- The public can see the event agenda and student works without logging in.
+- Student organization (ormawa) consultation requests to BEM run in a tracked flow, with revision history.
+- Students can submit aspirations with their identity hidden from BEM officers.
 
-**Target layanan:** review konsultasi paling lama 5 hari kerja; tanggapan aspirasi paling lama 7 hari.
+**Service targets:** consultation review within 5 working days at most; aspiration response within 7 days at most.
 
-**Target rilis:** MVP publik setelah UAT lulus (lihat Perubahan sejak v1.0 nomor 12). Keberhasilan deployment tidak berarti aplikasi siap produksi penuh; batas MVP dicatat di bagian Batasan dan risiko.
+**Release target:** a public MVP after UAT passes (see Changes since v1.0 number 12). A successful deployment does not mean the app is fully production-ready; the MVP limits are recorded in the Limits and risks section.
 
-## Aktor dan hak akses
+## Actors and access rights
 
-Ada lima aktor; semua akun login memakai email kampus, dan hanya Super Admin yang dapat mengubah role.
+There are five actors; all logged-in accounts use a campus email, and only the Super Admin can change roles.
 
-| Aktor | Login | Hak akses |
+| Actor | Login | Access rights |
 | --- | --- | --- |
-| Publik | Tidak | Melihat beranda, kegiatan kalender, dan karya yang sudah disetujui |
-| Mahasiswa | Ya | Mengirim aspirasi, mengunggah karya, melihat status karya dan aspirasi miliknya |
-| Pengurus Ormawa | Ya | Semua hak Mahasiswa, ditambah mengajukan dan merevisi konsultasi ormawanya |
-| Pengurus BEM | Ya | Mengelola kalender; mereview karya dan konsultasi; menanggapi aspirasi tanpa melihat identitas pengirim |
-| Super Admin | Ya | Menetapkan role dan nama ormawa akun, melepas reviewer konsultasi, mengatur kategori |
+| Public | No | View the home page, calendar events, and approved works |
+| Student | Yes | Submit aspirations, upload works, see the status of their own works and aspirations |
+| Ormawa Officer | Yes | All Student rights, plus submit and revise consultations of their ormawa |
+| BEM Officer | Yes | Manage the calendar; review works and consultations; respond to aspirations without seeing the sender's identity |
+| Super Admin | Yes | Set an account's role and ormawa name, release consultation reviewers, manage categories |
 
-**Aturan akun**
+**Account rules**
 
-- Registrasi hanya untuk email berdomain yang terdaftar di tabel `signup_email_domains` (Perubahan nomor 1).
-- Akun baru otomatis berperan Mahasiswa. Role Pengurus Ormawa dan Pengurus BEM ditetapkan manual oleh Super Admin lewat dashboard.
-- Super Admin berjumlah dua orang (satu cadangan), dibuat lewat database oleh vendor.
-- Mahasiswa biasa tidak memiliki akses ke fitur konsultasi.
+- Registration is only for emails whose domain is registered in table `signup_email_domains` (Change number 1).
+- A new account automatically has the Student role. The Ormawa Officer and BEM Officer roles are assigned manually by the Super Admin via the dashboard.
+- There are two Super Admins (one backup), created in the database by the vendor.
+- Ordinary Students have no access to the consultation feature.
 
-## Ruang lingkup MVP
+## MVP scope
 
-MVP mencakup autentikasi, beranda, dan empat fitur utama dalam versi paling sederhana; fitur lain ditunda.
+The MVP covers authentication, a home page, and four main features in their simplest version; other features are deferred.
 
-**Masuk MVP**
+**In the MVP**
 
-- Autentikasi email kampus dengan role.
-- Beranda publik.
-- Kalender kegiatan (tampilan daftar).
-- Karya mahasiswa (ilustrasi dan puisi) dengan review BEM.
-- Aspirasi dengan identitas tersembunyi.
-- Konsultasi ormawa dengan alur review, resubmit, riwayat, dan file feedback.
+- Campus email authentication with roles.
+- Public home page.
+- Event calendar (list view).
+- Student works (illustrations and poems) with BEM review.
+- Aspirations with hidden identity.
+- Ormawa consultations with a review flow, resubmit, history, and feedback file.
 
-**Ditunda dari MVP**
+**Deferred from the MVP**
 
-- Tampilan kalender grid bulanan.
-- Notifikasi email.
-- Pencarian dan filter lanjutan.
-- Dashboard statistik.
-- Login SSO.
-- Pembersihan file otomatis (penghapusan awal dilakukan manual setelah bulan ke-6).
-- Editor atau anotasi PDF di dalam aplikasi.
+- Monthly grid calendar view.
+- Email notifications.
+- Advanced search and filters.
+- Statistics dashboard.
+- SSO login.
+- Automatic file cleanup (initial deletion is done manually after month 6).
+- In-app PDF editor or annotation.
 
-**Urutan pembangunan:** autentikasi dan role, kalender, karya, aspirasi, konsultasi (alur inti dahulu, lalu riwayat dan file feedback).
+**Build order:** authentication and roles, calendar, works, aspirations, consultations (core flow first, then history and feedback file).
 
-**Cadangan pemangkasan jika waktu mepet, berurutan:** file feedback BEM menjadi catatan teks saja, lalu riwayat menjadi hanya versi terakhir.
+**Cut-down fallback if time is tight, in order:** the BEM feedback file becomes a text note only, then history becomes the latest version only.
 
-## Kebutuhan fungsional
+## Functional requirements
 
-Enam modul: autentikasi, beranda, kalender, karya, aspirasi, dan konsultasi.
+Six modules: authentication, home page, calendar, works, aspirations, and consultations.
 
-### Autentikasi dan akun
+### Authentication and accounts
 
-- Registrasi dan login dengan email kampus; email dari domain lain ditolak.
-- Role: Mahasiswa (bawaan), Pengurus Ormawa, Pengurus BEM, Super Admin.
-- Profil Pengurus Ormawa menyimpan nama ormawa, diisi Super Admin.
-- Dashboard Super Admin: ubah role dan nama ormawa, atur kategori, lepas reviewer.
+- Registration and login with a campus email; emails from other domains are rejected.
+- Roles: Student (default), Ormawa Officer, BEM Officer, Super Admin.
+- The Ormawa Officer profile stores the ormawa name, filled in by the Super Admin.
+- Super Admin dashboard: change role and ormawa name, manage categories, release reviewers.
 
-### Beranda
+### Home page
 
-- Halaman publik dengan hero, kegiatan terdekat, dan karya terbaru yang sudah disetujui.
-- Antrean BEM dengan penghitung item menunggu (hanya untuk Pengurus BEM).
+- Public page with a hero, nearest events, and the latest approved works.
+- BEM queue with a counter of waiting items (BEM Officers only).
 
-### Kalender kegiatan
+### Event calendar
 
-- Publik melihat daftar dan detail kegiatan: judul, deskripsi, tanggal, waktu, lokasi, penyelenggara.
-- Hanya Pengurus BEM yang menambah, mengubah, dan menghapus kegiatan.
+- The public sees the list and detail of events: title, description, date, time, location, organizer.
+- Only BEM Officers add, change, and delete events.
 
-### Karya mahasiswa
+### Student works
 
-- Mahasiswa login mengirim karya dengan judul, deskripsi, kategori, dan kontributor.
-- Kategori **ilustrasi gambar**: unggah satu gambar PNG atau JPG.
-- Kategori **puisi**: isi puisi ditulis sebagai teks di form, gambar sampul opsional.
-- Status karya: Menunggu, Disetujui, Ditolak. Hanya Pengurus BEM yang memutuskan, dan hanya karya Disetujui tampil di halaman publik.
-- Karya yang Ditolak: pengirim melihat alasan penolakan dan dapat mengirim karya baru.
+- A logged-in Student submits a work with title, description, category, and contributor.
+- Category **image illustration**: upload one PNG or JPG image.
+- Category **poem**: the poem is written as text in the form, with an optional cover image.
+- Work status: Waiting (Menunggu), Approved (Disetujui), Rejected (Ditolak). Only BEM Officers decide, and only Approved works appear on public pages.
+- A Rejected work: the submitter sees the rejection reason and can submit a new work.
 
-### Aspirasi mahasiswa
+### Student aspirations
 
-- Akun login mengirim aspirasi berupa teks bebas tanpa kategori.
-- Identitas pengirim disimpan terpisah dan tidak dapat dibaca Pengurus BEM; yang tampil bagi pengurus hanya isi aspirasi.
-- Pengurus BEM mengubah status (Diterima, Diproses, Selesai, Spam, Ditolak) dan menulis tanggapan.
-- Pengirim melihat status dan tanggapan hanya di halaman **Aspirasi Saya**. Aspirasi tidak pernah dipublikasikan.
+- A logged-in account submits an aspiration as free text without a category.
+- The sender's identity is stored separately and cannot be read by BEM Officers; officers see only the aspiration content.
+- BEM Officers change the status (Received, In progress, Done, Spam, Rejected) and write a response.
+- The sender sees the status and response only on the **My Aspirations** page. Aspirations are never published.
 
-### Konsultasi organisasi
+### Organization consultations
 
-- Hanya Pengurus Ormawa (pengaju) dan Pengurus BEM (reviewer) yang mengakses fitur ini. Ormawa hanya melihat item ormawanya sendiri.
-- Pengajuan berisi judul, deskripsi, kategori (proposal, LPJ, surat), dan satu file PDF atau DOCX.
-- Tombol **Review** mengubah status dari Submitted ke Review, menjadi nonaktif, dan mengunci item ke satu Pengurus BEM; akun BEM lain tidak dapat mereview item itu. Perubahan ini harus atomik.
-- Keputusan Pengurus BEM: **Approved** (final dan terkunci) atau **Rejected**. Rejected wajib disertai catatan dan file PDF feedback hasil edit BEM; pada Approved, catatan dan file bersifat opsional.
-- Pengurus Ormawa melakukan **Resubmit** dengan mengunggah file perbaikan pada item yang sama (update, bukan item baru). Status kembali ke Review dengan reviewer yang sama. Resubmit maksimal 3 kali; setelah itu pengajuan baru lewat form awal.
-- Halaman **Riwayat** pada tiap item menampilkan semua versi file, keputusan, catatan, dan waktu. File lama tidak ditimpa.
-- File feedback hanya PDF dan ditampilkan sebagai gambar per halaman di browser. Anotasi dibuat di luar aplikasi, dengan aplikasi PDF di perangkat pengurus.
-- Super Admin dapat **melepas reviewer** bila item macet; status kembali ke Submitted dan aksinya tercatat di riwayat.
+- Only Ormawa Officers (submitters) and BEM Officers (reviewers) access this feature. An ormawa sees only its own items.
+- A submission contains a title, description, category (proposal, LPJ, letter), and one PDF or DOCX file.
+- The **Review** button changes the status from Submitted to Review, becomes disabled, and locks the item to one BEM Officer; other BEM accounts cannot review that item. This change must be atomic.
+- BEM Officer decision: **Approved** (final and locked) or **Rejected**. Rejected requires a note and a PDF feedback file edited by BEM; for Approved, the note and file are optional.
+- An Ormawa Officer **Resubmits** by uploading a corrected file to the same item (an update, not a new item). The status returns to Review with the same reviewer. Resubmit at most 3 times; after that, a new submission goes through the initial form.
+- The **History** page on each item shows all file versions, decisions, notes, and times. Old files are not overwritten.
+- The feedback file is PDF only and is displayed as page images in the browser. Annotations are made outside the app, with a PDF app on the officer's device.
+- The Super Admin can **release the reviewer** if an item is stuck; the status returns to Submitted and the action is recorded in history.
 
-Hanya Pengurus BEM yang memutuskan di titik keputusan; Pengurus Ormawa hanya dapat Resubmit setelah Rejected.
+Only BEM Officers decide at the decision point; Ormawa Officers can Resubmit only after Rejected.
 
 ## Acceptance criteria
 
-Setiap fitur dianggap selesai bila kriteria berikut lolos uji; kriteria ini dipakai di fase testing dan UAT.
+Each feature is considered done when the following criteria pass testing; these criteria are used in the testing phase and UAT.
 
-| ID | Fitur | Kriteria yang diuji |
+| ID | Feature | Criterion tested |
 | --- | --- | --- |
-| AC-01 | Akun | Registrasi dengan email di luar domain kampus ditolak dengan pesan jelas. |
-| AC-02 | Akun | Akun baru berperan Mahasiswa; hanya Super Admin yang dapat mengubah role dan nama ormawa. |
-| AC-03 | Akun | Akses ke halaman atau API di luar hak role ditolak, termasuk saat API dipanggil langsung. |
-| AC-04 | Kalender | Publik melihat daftar dan detail kegiatan tanpa login. |
-| AC-05 | Kalender | Hanya Pengurus BEM yang dapat menambah, mengubah, dan menghapus kegiatan; akun lain ditolak di UI dan API. |
-| AC-06 | Kalender | Form menolak judul, tanggal, lokasi, atau penyelenggara kosong, dan waktu selesai sebelum waktu mulai. |
-| AC-07 | Karya | Ilustrasi hanya menerima PNG atau JPG dengan ukuran maksimal 2 MB; puisi menerima teks maksimal sekitar 5.000 karakter. |
-| AC-08 | Karya | Karya baru berstatus Menunggu dan tidak tampil di halaman publik. |
-| AC-09 | Karya | Hanya karya Disetujui tampil publik; pengirim melihat status dan alasan penolakan karyanya sendiri. |
-| AC-10 | Karya | Hanya Pengurus BEM yang dapat menyetujui atau menolak karya. |
-| AC-11 | Aspirasi | Hanya akun login yang dapat mengirim aspirasi. |
-| AC-12 | Aspirasi | Akun Pengurus BEM tidak dapat membaca identitas pengirim, baik lewat UI maupun query langsung ke database. |
-| AC-13 | Aspirasi | Pengurus BEM dapat mengubah status dan menulis tanggapan. |
-| AC-14 | Aspirasi | Pengirim melihat status dan tanggapan hanya untuk aspirasinya di Aspirasi Saya; tidak ada aspirasi yang tampil publik. |
-| AC-15 | Konsultasi | Mahasiswa biasa tidak dapat membuka halaman atau API konsultasi. |
-| AC-16 | Konsultasi | Pengurus Ormawa dapat mengajukan dengan kategori dan satu file PDF atau DOCX maksimal 3 MB; status awal Submitted. |
-| AC-17 | Konsultasi | Saat dua Pengurus BEM menekan Review bersamaan, hanya satu yang berhasil; tombol menjadi nonaktif dan item terkunci ke reviewer itu. |
-| AC-18 | Konsultasi | Rejected ditolak sistem bila tanpa catatan atau tanpa PDF feedback (maksimal 2 MB). |
-| AC-19 | Konsultasi | Resubmit memperbarui item yang sama dan mengembalikan status ke Review; resubmit ke-4 ditolak sistem. |
-| AC-20 | Konsultasi | Item Approved tidak dapat diubah, termasuk lewat API. |
-| AC-21 | Konsultasi | Halaman Riwayat menampilkan semua versi file, keputusan, catatan, dan waktu; file lama tidak tertimpa. |
-| AC-22 | Konsultasi | PDF feedback tampil sebagai gambar per halaman; highlight, coretan, dan kotak teks terbaca (sticky note diuji saat UAT). |
-| AC-23 | Konsultasi | Super Admin dapat melepas reviewer; status kembali ke Submitted dan aksinya tercatat di riwayat. |
-| AC-24 | Konsultasi | Pengurus Ormawa hanya melihat item milik ormawanya sendiri. |
-| AC-25 | Umum | Semua halaman dapat dipakai pada layar selebar 360 px tanpa scroll horizontal. |
-| AC-26 | Umum | Tidak ada secret di repository, dan service role key tidak muncul di kode yang dikirim ke browser. |
-| AC-27 | Umum | Antrean BEM menampilkan jumlah item menunggu: konsultasi Submitted, karya Menunggu, aspirasi Diterima. |
+| AC-01 | Account | Registration with an email outside the allowed domains is rejected with a clear message. |
+| AC-02 | Account | A new account has the Student role; only the Super Admin can change roles and ormawa names. |
+| AC-03 | Account | Access to pages or APIs beyond the role's rights is rejected, including when the API is called directly. |
+| AC-04 | Calendar | The public sees the list and detail of events without logging in. |
+| AC-05 | Calendar | Only BEM Officers can add, change, and delete events; other accounts are rejected in the UI and API. |
+| AC-06 | Calendar | The form rejects an empty title, date, location, or organizer, and an end time before the start time. |
+| AC-07 | Works | Illustrations accept only PNG or JPG up to 2 MB; poems accept text up to about 5,000 characters. |
+| AC-08 | Works | A new work has status Waiting and does not appear on public pages. |
+| AC-09 | Works | Only Approved works appear publicly; the submitter sees the status and rejection reason of their own work. |
+| AC-10 | Works | Only BEM Officers can approve or reject works. |
+| AC-11 | Aspirations | Only logged-in accounts can submit aspirations. |
+| AC-12 | Aspirations | BEM Officer accounts cannot read the sender's identity, either through the UI or by querying the database directly. |
+| AC-13 | Aspirations | BEM Officers can change the status and write a response. |
+| AC-14 | Aspirations | The sender sees the status and response only for their own aspiration in My Aspirations; no aspiration appears publicly. |
+| AC-15 | Consultations | An ordinary Student cannot open the consultation pages or API. |
+| AC-16 | Consultations | An Ormawa Officer can submit with a category and one PDF or DOCX file up to 3 MB; initial status Submitted. |
+| AC-17 | Consultations | When two BEM Officers press Review at the same time, only one succeeds; the button becomes disabled and the item is locked to that reviewer. |
+| AC-18 | Consultations | Rejected is refused by the system without a note or without a PDF feedback file (maximum 2 MB). |
+| AC-19 | Consultations | Resubmit updates the same item and returns the status to Review; the 4th resubmit is refused by the system. |
+| AC-20 | Consultations | An Approved item cannot be changed, including through the API. |
+| AC-21 | Consultations | The History page shows all file versions, decisions, notes, and times; old files are not overwritten. |
+| AC-22 | Consultations | The PDF feedback is displayed as page images; highlights, strokes, and text boxes are readable (sticky notes are tested during UAT). |
+| AC-23 | Consultations | The Super Admin can release the reviewer; the status returns to Submitted and the action is recorded in history. |
+| AC-24 | Consultations | An Ormawa Officer sees only items belonging to their own ormawa. |
+| AC-25 | General | All pages are usable on a 360 px wide screen without horizontal scroll. |
+| AC-26 | General | There are no secrets in the repository, and the service role key does not appear in code sent to the browser. |
+| AC-27 | General | The BEM queue shows the number of waiting items: Submitted consultations, Waiting works, Received aspirations. |
 
-## Kebutuhan nonfungsional
+## Non-functional requirements
 
-**Keamanan**
+**Security**
 
-- Row Level Security aktif di semua tabel; bucket dokumen konsultasi bersifat privat.
-- Validasi input di frontend dan backend; validasi tipe dan ukuran file di server.
-- Rate limit pada form kirim (aspirasi, karya, konsultasi).
-- Secret hanya di environment variable, tidak pernah di repository; service role key hanya dipakai di server.
-- Penguncian item Approved dan batas resubmit ditegakkan di database, bukan hanya di UI.
+- Row Level Security is enabled on all tables; the consultation document bucket is private.
+- Input validation in the frontend and backend; file type and size validation on the server.
+- Rate limit on submission forms (aspirations, works, consultations).
+- Secrets only in environment variables, never in the repository; the service role key is used only on the server.
+- Locking of Approved items and the resubmit limit are enforced in the database, not only in the UI.
 
-**Privasi**
+**Privacy**
 
-- Identitas pengirim aspirasi disimpan terpisah dan tidak dapat dibaca Pengurus BEM maupun Super Admin lewat aplikasi.
-- Pemilik project database secara teknis tetap dapat membaca data itu lewat akses langsung; kebijakan privasi wajib menyebutkannya.
-- Halaman kebijakan privasi memuat retensi dokumen konsultasi selama 6 bulan.
+- The aspiration sender's identity is stored separately and cannot be read by BEM Officers or the Super Admin through the application.
+- The owner of the database project can technically still read that data through direct access; the privacy policy must state this.
+- The privacy policy page includes the 6-month retention of consultation documents.
 
-**Ketersediaan dan operasional**
+**Availability and operations**
 
-- Berjalan di layanan gratis untuk 100-500 pengguna.
-- Project Supabase gratis dijeda setelah satu minggu tanpa aktivitas, sehingga diperlukan ping berkala otomatis.
-- Error handling dengan pesan yang dapat dipahami pengguna, dan log error di sisi server untuk troubleshooting.
+- Runs on free services for 100-500 users.
+- A free Supabase project is paused after one week without activity, so an automatic periodic ping is needed.
+- Error handling with messages users can understand, and server-side error logs for troubleshooting.
 
-**Tampilan**
+**Appearance**
 
-- Antarmuka berbahasa Indonesia, responsif untuk desktop dan mobile, dengan logo dari BEM.
-- Warna primer: navy `#17344f`, biru utama `#205f97`, hero gelap `#173f68`.
-- Warna sekunder: biru muda `#d9ecff`, biru terang `#b8dbff`, biru aksen `#91c1ea`.
-- Warna tersier: indigo `#315584`, `#3d679b`, `#547fb3`; slate `#8295aa` hingga `#52677e`.
-- Warna status: merah untuk bahaya atau error, amber untuk peringatan, hijau emerald untuk sukses. Netral hijau `#64736b` dan `#dce5db` hanya untuk beranda.
-- Catatan keterbacaan: slate terang `#8295aa` di atas putih berkontras sekitar 3:1, di bawah batas 4,5:1 untuk teks kecil; pakai untuk border dan label tambahan, bukan teks utama.
+- The interface is in Indonesian, responsive for desktop and mobile, with the BEM logo.
+- Primary colors: navy `#17344f`, main blue `#205f97`, dark hero `#173f68`.
+- Secondary colors: light blue `#d9ecff`, bright blue `#b8dbff`, accent blue `#91c1ea`.
+- Tertiary colors: indigo `#315584`, `#3d679b`, `#547fb3`; slate `#8295aa` through `#52677e`.
+- Status colors: red for danger or error, amber for warning, emerald green for success. Neutral greens `#64736b` and `#dce5db` only for the home page.
+- Legibility note: light slate `#8295aa` on white has a contrast of about 3:1, below the 4.5:1 threshold for small text; use it for borders and secondary labels, not main text.
 
-## Aturan bisnis dan data
+## Business rules and data
 
-| Aturan | Nilai |
+| Rule | Value |
 | --- | --- |
-| Kategori konsultasi | Proposal, LPJ, surat |
-| Kategori karya | Puisi, ilustrasi gambar |
-| Kategori aspirasi | Tidak ada (teks bebas) |
-| Pengelola kategori | Super Admin |
-| Ilustrasi karya | PNG atau JPG, maksimal 2 MB |
-| Puisi | Teks maksimal sekitar 5.000 karakter; gambar sampul opsional (PNG atau JPG, maksimal 2 MB) |
-| Dokumen konsultasi | PDF atau DOCX, maksimal 3 MB |
-| PDF feedback BEM | Hanya PDF, maksimal 2 MB |
-| Batas resubmit | 3 kali per item, sehingga satu item berisi paling banyak 4 file ormawa |
-| Retensi dokumen konsultasi | 6 bulan |
-| Volume konsultasi | 13 ormawa, sekitar 40 pengajuan per ormawa per semester (sekitar 520 item per semester) |
-| Storage | Supabase Storage, kuota 1 GB; tinjau ulang saat pemakaian mencapai 70% (Cloudflare R2 tidak dipakai, Perubahan nomor 3) |
+| Consultation categories | Proposal, LPJ, letter |
+| Work categories | Poem, image illustration |
+| Aspiration categories | None (free text) |
+| Category manager | Super Admin |
+| Work illustration | PNG or JPG, maximum 2 MB |
+| Poem | Text up to about 5,000 characters; optional cover image (PNG or JPG, maximum 2 MB) |
+| Consultation document | PDF or DOCX, maximum 3 MB |
+| Work image | PNG or JPG, maximum 2 MB (decision of 22 Dec, via Route Handler); the work form shows the note (UI text stays in Indonesian): "maksimal ukuran unggahan file 2 MB. jika ukuran file melebihi batas maksimal, compress file terlebih dahulu" |
+| BEM feedback PDF | PDF only, maximum 2 MB |
+| Resubmit limit | 3 times per item, so one item holds at most 4 ormawa files |
+| Consultation document retention | 6 months |
+| Consultation volume | 13 ormawa, about 40 submissions per ormawa per semester (about 520 items per semester) |
+| Storage | Supabase Storage, 1 GB quota; review again when usage reaches 70% (Cloudflare R2 is not used, Change number 3) |
 
-Akses file lewat satu modul storage yang tipis agar pemindahan penyimpanan kelak tidak mengubah fitur. Ukuran setiap file dicatat untuk memantau pemakaian. Pada MVP, penghapusan file yang melewati 6 bulan dilakukan manual; titik awal hitungan 6 bulan ditetapkan di fase System Design.
+File access goes through one thin storage module so that a later storage move does not change the features. The size of every file is recorded to monitor usage. In the MVP, deleting files older than 6 months is manual; the start point of the 6-month count is set in the System Design phase.
 
-## Batasan, risiko, dan asumsi
+## Limits, risks, and assumptions
 
-Risiko terbesar adalah kuota storage free tier dan kebenaran policy RLS.
+The biggest risks are the free-tier storage quota and the correctness of the RLS policies.
 
-| Risiko | Dampak | Penanganan |
+| Risk | Impact | Handling |
 | --- | --- | --- |
-| Jadwal tidak lagi 48 jam | Fitur konsultasi terlambat | Urutan pembangunan tetap dan cadangan pemangkasan (lihat Ruang lingkup MVP) |
-| Kuota Supabase Storage 1 GB tidak cukup untuk sekitar 520 item per semester | Unggahan baru gagal saat kuota penuh | Batas ukuran file, pemantauan pemakaian, tinjau ulang pada 70% |
-| Project Supabase gratis dijeda setelah 1 minggu tanpa aktivitas | Aplikasi tidak dapat diakses | Ping berkala otomatis |
-| Email verifikasi bawaan Supabase terbatas | Pendaftaran tersendat | SMTP eksternal (didukung paket gratis) |
-| Anotasi PDF mungkin tidak terbaca di browser (sticky note) | Feedback tidak terlihat | Pakai highlight, coretan, dan kotak teks; uji dengan aplikasi PDF pengurus BEM saat UAT |
-| Pemilik database dapat membaca identitas pengirim aspirasi | Anonimitas tidak mutlak | Dinyatakan di kebijakan privasi; akses database dibatasi |
-| Batas penggunaan Vercel Hobby | Hosting terhenti atau dibatasi | Diverifikasi di fase persiapan teknis |
+| The schedule is no longer 48 hours | The consultation feature is late | Fixed build order and cut-down fallback (see MVP scope) |
+| The 1 GB Supabase Storage quota is not enough for about 520 items per semester | New uploads fail when the quota is full | File size limits, usage monitoring, review at 70% |
+| A free Supabase project is paused after 1 week without activity | The app cannot be accessed | Automatic periodic ping |
+| Supabase's built-in verification email is limited | Registration stalls | External SMTP (supported by the free plan) |
+| PDF annotations may not render in the browser (sticky notes) | Feedback is not visible | Use highlights, strokes, and text boxes; test with the BEM officers' PDF app during UAT |
+| The database owner can read aspiration sender identities | Anonymity is not absolute | Stated in the privacy policy; database access is restricted |
+| Vercel Hobby usage limits | Hosting stops or is restricted | Verified in the technical preparation phase |
 
-**Asumsi** (dianggap diterima kecuali dikoreksi pemilik produk)
+**Assumptions** (considered accepted unless corrected by the product owner)
 
-- Semua Pengurus Ormawa dari ormawa yang sama dapat melihat item konsultasi ormawanya.
-- Karya yang Ditolak tidak memiliki mekanisme revisi; pengirim melihat alasannya dan mengirim karya baru.
-- Pada keputusan Approved, catatan dan file feedback BEM bersifat opsional.
-- Super Admin pun tidak melihat identitas aspirasi di dalam aplikasi.
-- Status aspirasi: Diterima, Diproses, Selesai, Spam, Ditolak.
+- All Ormawa Officers of the same ormawa can see their ormawa's consultation items.
+- A Rejected work has no revision mechanism; the submitter sees the reason and submits a new work.
+- For an Approved decision, the BEM note and feedback file are optional.
+- Even the Super Admin does not see aspiration identities inside the application.
+- Aspiration statuses: Received, In progress, Done, Spam, Rejected.
 
-**Batasan MVP:** aplikasi berfungsi dan dapat diakses publik dengan keamanan dasar, tetapi belum dinyatakan siap produksi penuh hanya karena berhasil di-deploy.
+**MVP limit:** the app works and is publicly accessible with basic security, but it is not declared fully production-ready merely because it deployed successfully.
 
 ## UAT
 
-- UAT: diuji oleh 2 Pengurus BEM dan 2 Pengurus Ormawa sebelum dipublikasikan, memakai acceptance criteria AC-01 sampai AC-27.
-- Penanggung jawab: Wakil Ketua BEM menyetujui hasil UAT; vendor menangani perbaikan teknis.
+- UAT: tested by 2 BEM Officers and 2 Ormawa Officers before publication, using acceptance criteria AC-01 through AC-27.
+- Responsible party: the Deputy Chair of BEM approves the UAT results; the vendor handles technical fixes.

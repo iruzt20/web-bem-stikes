@@ -1,94 +1,94 @@
-# Rencana Phase 4 (pembangunan)
+# Phase 4 plan (build)
 
-Dikerjakan Claude Code, satu tugas satu commit, di cabang `migrasi-b`, hanya terhubung ke project testing. Aturan kerja: `docs/AGENT.md`. Rancangan: `docs/SYSTEM_DESIGN.md`. Perilaku: `docs/PRD.md`. Uji akses: `docs/UJI_RLS.md`.
+Done by Claude Code, one task per commit, on branch `migrasi-b`, connected only to the testing project. Working rules: `docs/AGENT.md`. Design: `docs/SYSTEM_DESIGN.md`. Behavior: `docs/PRD.md`. Access tests: `docs/UJI_RLS.md`.
 
-Kolom **Tinjau**: "Ya" berarti agen berhenti setelah tugas selesai dan menunggu manusia sebelum melanjutkan. Semua tugas yang menyentuh migrasi berhenti dulu sebelum `db push`.
+Column **Review**: "Yes" means the agent stops after the task is done and waits for the human before continuing. Every task that touches a migration stops before `db push`.
 
-Gerbang standar (lint, tsc, build, gen:types setelah migrasi, `migration list --remote` cocok) berlaku di setiap tugas dan tidak diulang di tabel.
+The standard gates (lint, tsc, build, gen:types after a migration, `migration list --remote` matching) apply to every task and are not repeated in the tables.
 
-## Prasyarat dari manusia
+## Human prerequisites
 
-Agen tidak boleh membuat atau menebak hal-hal ini. Manusia menyediakannya sebelum tugas yang membutuhkannya, dan menulis "siap" di sesi.
+The agent must not create or guess these. The human provides them before the task that needs them, and writes "ready" in the session.
 
-| Kode | Yang disediakan | Dibutuhkan oleh |
+| Code | What is provided | Needed by |
 | --- | --- | --- |
-| P1 | Daftar 13 ormawa (nama dan kode singkat) dan satu baris BEM, dalam bentuk daftar teks | T2.1 |
-| P2 | Tujuh akun uji di project testing, dibuat lewat dashboard (Authentication, Add user, auto-confirm): mahasiswa A, mahasiswa B, pengurus ormawa A, pengurus ormawa B, pengurus BEM 1, pengurus BEM 2, super admin. Role dan ormawa diatur manusia lewat SQL editor. Alamat memakai domain yang ada di `signup_email_domains`. | T2.5 dan semua uji akses |
-| P3 | Berkas `.env.test.local` berisi alamat dan sandi tujuh akun uji (tidak di-commit; manusia memeriksa `git check-ignore .env.test.local`) | semua uji akses |
-| P4 | Akun Cloudflare Turnstile (site key dan secret). Secret dimasukkan ke Supabase Auth (CAPTCHA); site key ke `NEXT_PUBLIC_TURNSTILE_SITE_KEY` di `.env.local` dan di Vercel | T2.4 |
-| P5 | Before User Created hook diaktifkan di dashboard (Authentication, Hooks) mengarah ke fungsi yang dibuat T2.2 | T2.2 |
-| P6 | Site URL dan Redirect URLs project testing diisi (localhost dan alamat Vercel preview) | T2.4 |
-| P7 | Persetujuan teks kebijakan privasi oleh BEM (agen hanya membuat draf berlabel DRAF) | T3.5.2 |
+| P1 | List of the 13 ormawa (name and short code) and one BEM row, as a text list | T2.1 |
+| P2 | Seven test accounts in the testing project, created via the dashboard (Authentication, Add user, auto-confirm): student A, student B, ormawa officer A, ormawa officer B, BEM officer 1, BEM officer 2, super admin. Roles and ormawa are set by the human via the SQL editor. Addresses use a domain present in `signup_email_domains`. | T2.5 and all access tests |
+| P3 | A `.env.test.local` file containing the addresses and passwords of the seven test accounts (not committed; the human checks `git check-ignore .env.test.local`) | all access tests |
+| P4 | A Cloudflare Turnstile account (site key and secret). The secret goes into Supabase Auth (CAPTCHA); the site key into `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in `.env.local` and on Vercel | T2.4 |
+| P5 | The Before User Created hook enabled in the dashboard (Authentication, Hooks) pointing to the function created by T2.2 | T2.2 |
+| P6 | Site URL and Redirect URLs of the testing project filled in (localhost and the Vercel preview address) | T2.4 |
+| P7 | BEM's approval of the privacy policy text (the agent only creates a draft labeled DRAF) | T3.5.2 |
 
-## Tahap 2: akun dan sesi
+## Stage 2: accounts and sessions
 
-| ID | Hasil | Gerbang khusus | Tinjau |
+| ID | Result | Specific gate | Review |
 | --- | --- | --- | --- |
-| T2.1 | Migrasi fondasi akun: tabel `ormawa`, `categories`, `signup_email_domains`; `profiles` diubah (role empat nilai, `email`, `nama_lengkap`, `ormawa_id`, `updated_at`); `app_role()`, `app_ormawa()`; `is_admin()` dijadikan pembungkus (`pengurus_bem` atau `super_admin`); trigger `handle_new_user` dan fungsi cadangan `pastikan_profil()`; RLS dan grant; data awal ormawa, kategori, dan domain (`utb-univ.ac.id`, `gmail.com`) | Migrasi berjalan di database kosong; R-08, R-09; role dari metadata pendaftaran diabaikan | Ya |
-| T2.2 | Migrasi fungsi hook Before User Created yang menolak domain di luar `signup_email_domains` dengan galat 4xx dan pesan Indonesia | Setelah P5: R-01 dan R-02 lulus lewat API Auth langsung | Ya |
-| T2.3 | Klien Supabase berbasis cookie (`@supabase/ssr`): klien peramban, klien server, `proxy.ts` yang memanggil `getClaims()`. Klien lama tetap ada agar halaman lama tidak patah | `npm run build` hijau; halaman `/kegiatan`, `/karya`, `/aspirasi` lama tetap tampil; tidak ada `getSession()` untuk keputusan identitas di server | Ya |
-| T2.4 | Halaman `/daftar` dan `/masuk`, route `/auth/confirm` (verifikasi token email), tombol keluar, widget Turnstile, pesan galat Indonesia (domain ditolak, sandi lemah, batas laju, email belum terkonfirmasi) | Alur penuh manual berhasil: daftar, email konfirmasi tiba, klik tautan, masuk, keluar; AC-01 menampilkan pesan jelas | Ya |
-| T2.5 | Migrasi RPC `ubah_role` dan policy `profiles`; halaman `/admin/pengguna` (daftar akun, ubah role dan ormawa) | R-03, R-04, R-05, R-06, R-07; AC-02 | Ya |
-| T2.6 | Pelindung rute: pembantu `requireRole()` untuk Server Components dan Route Handler; `proxy.ts` mengalihkan tamu ke `/masuk` dan role yang salah ke beranda; item menu menyesuaikan role | Manual dengan empat role: halaman `/bem` dan `/admin/*` tertutup bagi role yang tidak berhak; AC-03 untuk sisi tampilan | Ya |
-| T2.7 | Gerbang Tahap 2: `npm run test:rls` (kasus tahap 2), `supabase/tests/audit_hak.sql` disiapkan untuk dijalankan manusia, ringkasan di `docs/PROGRESS.md` | Semua R tahap 2 hijau; audit hak dijalankan manusia dan dilampirkan | Ya |
+| T2.1 | Account foundation migration: tables `ormawa`, `categories`, `signup_email_domains`; `profiles` changed (four-value role, `email`, `nama_lengkap`, `ormawa_id`, `updated_at`); `app_role()`, `app_ormawa()`; `is_admin()` turned into a wrapper (`pengurus_bem` or `super_admin`); trigger `handle_new_user` and fallback function `pastikan_profil()`; RLS and grants; seed data for ormawa, categories, and domains (`utb-univ.ac.id`, `gmail.com`) | Migration runs on an empty database; R-08, R-09; role from sign-up metadata is ignored | Yes |
+| T2.2 | Migration for the Before User Created hook function that rejects domains outside `signup_email_domains` with a 4xx error and an Indonesian message | After P5: R-01 and R-02 pass via the Auth API directly | Yes |
+| T2.3 | Cookie-based Supabase clients (`@supabase/ssr`): browser client, server client, `proxy.ts` that calls `getClaims()`. The old client stays so old pages do not break | `npm run build` green; old pages `/kegiatan`, `/karya`, `/aspirasi` still render; no `getSession()` for identity decisions on the server | Yes |
+| T2.4 | Pages `/daftar` and `/masuk`, route `/auth/confirm` (email token verification), sign-out button, Turnstile widget, Indonesian error messages (domain rejected, weak password, rate limit, email not confirmed) | Full manual flow works: sign up, confirmation email arrives, click the link, sign in, sign out; AC-01 shows a clear message | Yes |
+| T2.5 | Migration for RPC `ubah_role` and `profiles` policies; page `/admin/pengguna` (account list, change role and ormawa) | R-03, R-04, R-05, R-06, R-07; AC-02 | Yes |
+| T2.6 | Route guards: `requireRole()` helper for Server Components and Route Handlers; `proxy.ts` redirects guests to `/masuk` and wrong roles to the home page; menu items adapt to the role | Manual with four roles: pages `/bem` and `/admin/*` are closed to roles without rights; AC-03 for the display side | Yes |
+| T2.7 | Stage 2 gate: `npm run test:rls` (Stage 2 cases), `supabase/tests/audit_hak.sql` prepared for the human to run, summary in `docs/PROGRESS.md` | All Stage 2 R cases green; rights audit run by the human and attached | Yes |
 
-Kerangka uji (`tests/rls/`, skrip `npm run test:rls`, pembantu masuk sebagai tiap akun) dibuat di T2.1 dan diperluas di setiap tugas berikutnya. Pakai `node:test` bawaan Node, tanpa dependency baru.
+The test framework (`tests/rls/`, the `npm run test:rls` script, helper that signs in as each account) is created in T2.1 and extended in every later task. Use Node's built-in `node:test`, with no new dependencies.
 
-## Tahap 3: fitur satu per satu
+## Stage 3: features one by one
 
-Urutan tetap: Kalender, Karya, Aspirasi, Konsultasi, lalu bagian umum. Tiap fitur memakai pola lima langkah: migrasi dan RLS, uji akses, endpoint, antarmuka, gerbang AC. Fitur berikutnya tidak dimulai sebelum gerbang fitur sebelumnya lulus dan manusia berkata lanjut.
+Fixed order: Calendar, Works (Karya), Aspirations, Consultations, then common parts. Each feature follows a five-step pattern: migration and RLS, access tests, endpoint, UI, AC gate. The next feature does not start until the previous feature's gate passes and the human says continue.
 
-### 3.1 Kalender kegiatan (AC-04 sampai AC-06)
+### 3.1 Event calendar (AC-04 through AC-06)
 
-| ID | Hasil | Gerbang khusus | Tinjau |
+| ID | Result | Specific gate | Review |
 | --- | --- | --- | --- |
-| T3.1.1 | Migrasi: `calendar_events` dibangun ulang (id uuid, `event_start` dan `event_end` timestamptz, `lokasi`, `penyelenggara_id`, `dibuat_oleh`, check `event_end` kosong atau tidak lebih awal dari `event_start`); policy: publik baca, hanya `pengurus_bem` dan `super_admin` menulis; `seed.sql` diperbarui | R-10 sampai R-14 | Ya |
-| T3.1.2 | Modul waktu WIB (`lib/waktu.ts`), endpoint `/api/kegiatan` (POST, PATCH, DELETE), halaman `/kegiatan`, `/kegiatan/[id]`, `/bem/kegiatan`; komponen kalender lama dipakai ulang lewat adaptor | Tiga kasus tampil benar: tanpa `event_end`, lintas hari, pukul 00.30 WIB; form menolak judul, tanggal, lokasi, atau penyelenggara kosong; AC-04, AC-05, AC-06 | Ya |
+| T3.1.1 | Migration: `calendar_events` rebuilt (uuid id, `event_start` and `event_end` timestamptz, `lokasi`, `penyelenggara_id`, `dibuat_oleh`, check that `event_end` is empty or not earlier than `event_start`); policy: public read, only `pengurus_bem` and `super_admin` write; `seed.sql` updated | R-10 through R-14 | Yes |
+| T3.1.2 | WIB time module (`lib/waktu.ts`), endpoint `/api/kegiatan` (POST, PATCH, DELETE), pages `/kegiatan`, `/kegiatan/[id]`, `/bem/kegiatan`; old calendar component reused through an adapter | Three cases render correctly: no `event_end`, spanning days, 00:30 WIB; the form rejects empty title, date, location, or organizer; AC-04, AC-05, AC-06 | Yes |
 
-### 3.2 Karya mahasiswa (AC-07 sampai AC-10)
+### 3.2 Student works / Karya (AC-07 through AC-10)
 
-| ID | Hasil | Gerbang khusus | Tinjau |
+| ID | Result | Specific gate | Review |
 | --- | --- | --- | --- |
-| T3.2.1 | Migrasi: `works` struktur baru (`pengunggah_id`, `judul`, `deskripsi`, `category_id`, `kontributor`, `isi_puisi`, `media_path`, `status`, `alasan_penolakan`, `reviewed_by`, `reviewed_at`); bucket `karya` privat (PNG dan JPG, 2 MB); policy tabel dan storage; trigger batas 5 per akun per 24 jam dan status awal dipaksa `menunggu`; RPC `review_karya` | R-20 sampai R-29 | Ya |
-| T3.2.2 | Modul storage tipis; pemeriksa isi file (tanda awal PNG dan JPG, bukan ekstensi atau tipe dari browser); perkecil gambar di peramban sebelum unggah (sisi terpanjang 1.600 px); endpoint `POST /api/karya` (multipart), `PATCH` dan `DELETE /api/karya/[id]`, `POST /api/karya/[id]/review`; edit karya Ditolak mengembalikan status ke `menunggu` | `.exe`, `.svg`, WebP, file di atas 2 MB, dan path milik orang lain ditolak; bila RPC gagal setelah unggah, file dibersihkan | Ya |
-| T3.2.3 | Halaman `/karya` (hanya yang disetujui), `/karya/[id]`, `/karya/baru`, `/karya/saya`, `/bem/karya` | AC-07, AC-08, AC-09, AC-10; AC-25 untuk halaman ini | Ya |
+| T3.2.1 | Migration: `works` new structure (`pengunggah_id`, `judul`, `deskripsi`, `category_id`, `kontributor`, `isi_puisi`, `media_path`, `status`, `alasan_penolakan`, `reviewed_by`, `reviewed_at`); private bucket `karya` (PNG and JPG, 2 MB); table and storage policies; trigger for the limit of 5 per account per 24 hours and initial status forced to `menunggu`; RPC `review_karya` | R-20 through R-29 | Yes |
+| T3.2.2 | Thin storage module; file content checker (PNG and JPG magic bytes, not the extension or browser-supplied type); downscale images in the browser before upload (longest side 1,600 px); endpoints `POST /api/karya` (multipart), `PATCH` and `DELETE /api/karya/[id]`, `POST /api/karya/[id]/review`; editing a Rejected work returns its status to `menunggu` | `.exe`, `.svg`, WebP, files over 2 MB, and other people's paths are rejected; if the RPC fails after upload, the file is cleaned up | Yes |
+| T3.2.3 | Pages `/karya` (approved only), `/karya/[id]`, `/karya/baru`, `/karya/saya`, `/bem/karya`; the `/karya/baru` form shows this exact note (UI text stays in Indonesian): "maksimal ukuran unggahan file 2 MB. jika ukuran file melebihi batas maksimal, compress file terlebih dahulu" | AC-07, AC-08, AC-09, AC-10; AC-25 for these pages | Yes |
 
-### 3.3 Aspirasi (AC-11 sampai AC-14)
+### 3.3 Aspirations (AC-11 through AC-14)
 
-| ID | Hasil | Gerbang khusus | Tinjau |
+| ID | Result | Specific gate | Review |
 | --- | --- | --- | --- |
-| T3.3.1 | Migrasi: `aspirations` (tanpa kolom pengirim) dan `aspiration_senders` (tanpa kolom waktu); RPC `kirim_aspirasi` (isi 10 sampai 2.000 karakter, batas 5 per 24 jam, dua baris dalam satu transaksi); policy; kolom `author_name`, `author_email`, `anonymous` hilang | R-30 sampai R-37; R-37 membuktikan tidak ada kolom pengirim di `aspirations` | Ya |
-| T3.3.2 | Endpoint `POST /api/aspirasi`, `PATCH /api/aspirasi/[id]` (status dan tanggapan); halaman `/aspirasi/baru`, `/aspirasi/saya`, `/bem/aspirasi`; halaman `/aspirasi` lama diganti penjelasan dan tautan (aspirasi tidak pernah tampil publik); catatan batas anonimitas tampil di form | AC-11, AC-12, AC-13, AC-14; log aplikasi tidak memuat isi atau ID pengguna | Ya |
+| T3.3.1 | Migration: `aspirations` (no sender column) and `aspiration_senders` (no time column); RPC `kirim_aspirasi` (content 10 to 2,000 characters, limit 5 per 24 hours, two rows in one transaction); policies; columns `author_name`, `author_email`, `anonymous` removed | R-30 through R-37; R-37 proves there is no sender column in `aspirations` | Yes |
+| T3.3.2 | Endpoints `POST /api/aspirasi`, `PATCH /api/aspirasi/[id]` (status and response); pages `/aspirasi/baru`, `/aspirasi/saya`, `/bem/aspirasi`; the old `/aspirasi` page replaced with an explanation and links (aspirations are never shown publicly); a note on the anonymity limits shown in the form | AC-11, AC-12, AC-13, AC-14; application logs contain no user content or IDs | Yes |
 
-### 3.4 Konsultasi organisasi (AC-15 sampai AC-24)
+### 3.4 Organization consultations (AC-15 through AC-24)
 
-| ID | Hasil | Gerbang khusus | Tinjau |
+| ID | Result | Specific gate | Review |
 | --- | --- | --- | --- |
-| T3.4.1 | Migrasi: `consultations` dan `consultation_events` (hanya bisa ditambah); bucket `konsultasi` privat (PDF dan DOCX 3 MB); policy tabel dan storage | R-40, R-41, R-47 (bagian hak), R-49 | Ya |
-| T3.4.2 | Migrasi RPC `ajukan_konsultasi`, `mulai_review`, `putuskan_konsultasi` (mulai_review atomik lewat satu UPDATE bersyarat) | R-42, R-43, R-44, R-46 | Ya |
-| T3.4.3 | Endpoint dan halaman alur inti: `/konsultasi`, `/konsultasi/baru`, `/konsultasi/[id]`, tombol Review yang menjadi nonaktif, keputusan Approved atau Rejected dengan catatan; pemeriksa isi file PDF dan DOCX (DOCX hanya diunduh) | AC-15, AC-16, AC-17, AC-18 | Ya |
-| T3.4.4 | Migrasi RPC `resubmit_konsultasi`; halaman Riwayat per item (semua versi file, keputusan, catatan, waktu) | R-45, R-47 (bagian isi); AC-19, AC-20, AC-21 | Ya |
-| T3.4.5 | File feedback PDF dari BEM; tampilan PDF per halaman di peramban memakai `react-pdf` (sudah terpasang); endpoint `GET /api/konsultasi/[id]/file/[eventId]` yang memeriksa hak lalu mengalihkan ke signed URL 60 detik | AC-22 (sticky note diuji saat UAT); mahasiswa dan ormawa lain tidak dapat membuka file | Ya |
-| T3.4.6 | Migrasi RPC `lepas_reviewer`; tombol di antarmuka Super Admin | R-48; AC-23, AC-24 | Ya |
+| T3.4.1 | Migration: `consultations` and `consultation_events` (append-only); private bucket `konsultasi` (PDF and DOCX, 3 MB); table and storage policies | R-40, R-41, R-47 (rights part), R-49 | Yes |
+| T3.4.2 | Migration for RPCs `ajukan_konsultasi`, `mulai_review`, `putuskan_konsultasi` (`mulai_review` is atomic via a single conditional UPDATE) | R-42, R-43, R-44, R-46 | Yes |
+| T3.4.3 | Endpoints and pages for the core flow: `/konsultasi`, `/konsultasi/baru`, `/konsultasi/[id]`, a Review button that becomes disabled, Approved or Rejected decision with a note; PDF and DOCX content checker (DOCX is download-only) | AC-15, AC-16, AC-17, AC-18 | Yes |
+| T3.4.4 | Migration for RPC `resubmit_konsultasi`; per-item History page (all file versions, decisions, notes, times) | R-45, R-47 (content part); AC-19, AC-20, AC-21 | Yes |
+| T3.4.5 | PDF feedback file from BEM; page-by-page PDF view in the browser using `react-pdf` (already installed); endpoint `GET /api/konsultasi/[id]/file/[eventId]` that checks rights then redirects to a 60-second signed URL | AC-22 (sticky notes are tested during UAT); other students and ormawa cannot open the file | Yes |
+| T3.4.6 | Migration for RPC `lepas_reviewer`; button in the Super Admin UI | R-48; AC-23, AC-24 | Yes |
 
-Cadangan pemangkasan bila waktu mepet, berurutan (hanya atas persetujuan manusia): file feedback BEM menjadi catatan teks saja (lewati T3.4.5), lalu riwayat menjadi hanya versi terakhir.
+Cut-down fallback if time is tight, in order (only with human approval): BEM feedback file becomes a text note only (skip T3.4.5), then history becomes the latest version only.
 
-### 3.5 Bagian umum
+### 3.5 Common parts
 
-| ID | Hasil | Gerbang khusus | Tinjau |
+| ID | Result | Specific gate | Review |
 | --- | --- | --- | --- |
-| T3.5.1 | Beranda baru (hero, kegiatan terdekat, karya terbaru yang disetujui), `/bem` dengan antrean (konsultasi `submitted`, karya `menunggu`, aspirasi `diterima`), `/admin/kategori` | AC-27 | Ya |
-| T3.5.2 | `/kebijakan-privasi` (draf berlabel DRAF, menunggu P7), `GET /api/health` (membaca satu baris publik), header keamanan (CSP dasar, `nosniff`, `frame-ancestors 'none'`, Referrer-Policy) | Header terlihat di respons; CSP tidak merusak halaman | Ya |
-| T3.5.3 | Sapu responsif 360 px, keadaan kosong, pemuatan, dan pesan galat di semua halaman baru | AC-25 | Tidak |
+| T3.5.1 | New home page (hero, nearest events, latest approved works), `/bem` with queue (`submitted` consultations, `menunggu` works, `diterima` aspirations), `/admin/kategori` | AC-27 | Yes |
+| T3.5.2 | `/kebijakan-privasi` (draft labeled DRAF, awaiting P7), `GET /api/health` (reads one public row), security headers (basic CSP, `nosniff`, `frame-ancestors 'none'`, Referrer-Policy) | Headers visible in responses; CSP does not break pages | Yes |
+| T3.5.3 | 360 px responsive sweep, empty states, loading, and error messages on all new pages | AC-25 | No |
 
-## Tahap 4: cabut jalur lama
+## Stage 4: remove the old paths
 
-| ID | Hasil | Gerbang khusus | Tinjau |
+| ID | Result | Specific gate | Review |
 | --- | --- | --- | --- |
-| T4.1 | Hapus `app/api/admin/moderate`, `src/hooks/use-admin-session.ts`, klien `service_role` di `lib/supabase/server.ts`, variabel `SUPABASE_SERVICE_ROLE_KEY` dari `.env.example`, dan kode Resend | `git grep -i service_role -- app lib src components` kosong; AC-26; build, tsc, lint hijau | Ya |
-| T4.2 | Migrasi pembersihan: hapus `is_admin()` dan policy lama, lepas bucket `works-files` di testing; `gen:types` ulang | Suite uji akses penuh hijau | Ya |
-| T4.3 | Gerbang Phase 4: jalankan seluruh `npm run test:rls`, siapkan `audit_hak.sql`, buat tabel status AC-01 sampai AC-27 (lulus, gagal, atau manual-UAT) di `docs/PROGRESS.md` | Tidak ada AC bertanda gagal | Ya |
+| T4.1 | Remove `app/api/admin/moderate`, `src/hooks/use-admin-session.ts`, the `service_role` client in `lib/supabase/server.ts`, the `SUPABASE_SERVICE_ROLE_KEY` variable from `.env.example`, and the Resend code | `git grep -i service_role -- app lib src components` is empty; AC-26; build, tsc, lint green | Yes |
+| T4.2 | Cleanup migration: remove `is_admin()` and old policies, release the `works-files` bucket in testing; regenerate with `gen:types` | Full access test suite green | Yes |
+| T4.3 | Phase 4 gate: run the whole `npm run test:rls`, prepare `audit_hak.sql`, create the status table for AC-01 through AC-27 (passed, failed, or manual-UAT) in `docs/PROGRESS.md` | No AC marked failed | Yes |
 
-## Di luar Phase 4
+## Outside Phase 4
 
-Migrasi ke produksi (pemindahan tabel lama ke schema `arsip_lama`, `profiles` dimigrasi di tempat, pencabutan policy unggah anon di bucket lama), UAT, dan akun SMTP khusus BEM adalah Phase 5 dan 6. Agen tidak mengerjakannya.
+Migration to production (moving old tables to schema `arsip_lama`, migrating `profiles` in place, revoking the anon upload policy on the old bucket), UAT, and the BEM-only SMTP account are Phases 5 and 6. The agent does not do them.

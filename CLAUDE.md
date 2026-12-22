@@ -1,31 +1,31 @@
 @AGENTS.md
 
-# Aturan proyek: Web BEM KM STIKes Dharma Husada
+# Project rules: Web BEM KM STIKes Dharma Husada
 
-Acuan: PRD v1.0 dan dokumen System Design (Phase 3). `TECH_STACK.md` hanya draf, bukan acuan.
+References: PRD v1.0 and the System Design document (Phase 3). `TECH_STACK.md` is only a draft, not a reference.
 
-## Lingkungan dan rahasia
-- Hanya npm. Jangan buat `pnpm-lock.yaml` atau `yarn.lock`.
-- Kode hanya terhubung ke project Supabase **testing**. Project produksi tidak disentuh sebelum tahap 6.
-- Jangan commit `.env*`. Jangan tulis sandi atau kunci di kode, komentar, atau dokumen. Repo ini publik.
-- Jangan pakai `service_role` atau secret key di kode klien. Variabel `NEXT_PUBLIC_*` hanya untuk nilai publik.
+## Environment and secrets
+- npm only. Do not create `pnpm-lock.yaml` or `yarn.lock`.
+- Code connects only to the Supabase **testing** project. The production project is not touched before stage 6.
+- Do not commit `.env*`. Do not write passwords or keys in code, comments, or documents. This repo is public.
+- Do not use `service_role` or secret keys in client code. `NEXT_PUBLIC_*` variables are only for public values.
 
-## Keamanan dan data
-- Otorisasi ada di database: RLS aktif di setiap tabel `public`, operasi alur lewat RPC. Jangan hanya mengandalkan pengecekan di UI.
-- Role disimpan di `profiles` (4 role: mahasiswa, pengurus_ormawa, pengurus_bem, super_admin), bukan di `user_metadata`.
-- `aspirations` dan `aspiration_senders` terpisah. Staf (termasuk super_admin) tidak punya policy baca ke `aspiration_senders`. Jangan catat isi atau pengirim aspirasi di log.
-- Bucket `karya` dan `konsultasi` privat; akses lewat signed URL.
-- Kalender: `event_start` (wajib) dan `event_end` (opsional), `timestamptz`, tampil WIB. Jangan pakai `toISOString().slice(0,10)`.
-- Skema berubah hanya lewat file di `supabase/migrations/`. Tabel lama di `web_bem_stikes` tidak diubah atau dihapus.
+## Security and data
+- Authorization lives in the database: RLS is enabled on every `public` table, flow operations go through RPC. Do not rely only on checks in the UI.
+- Roles are stored in `profiles` (4 roles: mahasiswa, pengurus_ormawa, pengurus_bem, super_admin), not in `user_metadata`.
+- `aspirations` and `aspiration_senders` are separate. Staff (including super_admin) have no read policy on `aspiration_senders`. Do not log aspiration content or senders.
+- Buckets `karya` and `konsultasi` are private; access through signed URLs.
+- Calendar: `event_start` (required) and `event_end` (optional), `timestamptz`, displayed in WIB. Do not use `toISOString().slice(0,10)`.
+- The schema changes only through files in `supabase/migrations/`. Old tables in `web_bem_stikes` are not changed or deleted.
 
-## Cara kerja
-- Folder `arsip/` tidak disentuh dan tidak ikut lint atau tsc. Halaman galeri, dokumen, dan struktur disembunyikan.
-- Kode auth, RLS, dan unggah file wajib ditinjau manusia sebelum commit.
-- Satu langkah, satu commit. Jangan commit atau push tanpa diminta.
-- Teks antarmuka berbahasa Indonesia, palet biru yang sudah ada.
-- Perintah Supabase CLI ke database jauh wajib memakai --remote (bawaan CLI menarget Docker lokal); jangan jalankan terhadap project produksi sebelum tahap 6.
+## How to work
+- The `arsip/` folder is not touched and is excluded from lint and tsc. The gallery, documents, and structure pages are hidden.
+- Auth, RLS, and file upload code must be reviewed by a human before commit.
+- One step, one commit. Do not commit or push unless asked.
+- UI text is in Indonesian, using the existing blue palette.
+- Supabase CLI commands against a remote database must use --remote (the CLI defaults to local Docker); do not run them against the production project before stage 6.
 
-## Dokumen kerja Phase 4 (ditambahkan di 3.9)
-- Aturan kerja agen: baca `docs/AGENT.md` sebelum mengerjakan apa pun.
-- Rencana tugas dan gerbang: `docs/PHASE4_PLAN.md`; kerjakan satu tugas per sesi, catat di `docs/PROGRESS.md`.
-- Sumber kebenaran: `docs/PRD.md` dan `docs/SYSTEM_DESIGN.md`; pengujian RLS: `docs/UJI_RLS.md`.
+## Phase 4 working documents (added in 3.9)
+- Agent working rules: read `docs/AGENT.md` before doing anything.
+- Task plan and gates: `docs/PHASE4_PLAN.md`; do one task per session, log it in `docs/PROGRESS.md`.
+- Source of truth: `docs/PRD.md` and `docs/SYSTEM_DESIGN.md`; RLS testing: `docs/UJI_RLS.md`.
