@@ -29,3 +29,6 @@ References: PRD v1.0 and the System Design document (Phase 3). `TECH_STACK.md` i
 - Agent working rules: read `docs/AGENT.md` before doing anything.
 - Task plan and gates: `docs/PHASE4_PLAN.md`; do one task per session, log it in `docs/PROGRESS.md`.
 - Source of truth: `docs/PRD.md` and `docs/SYSTEM_DESIGN.md`; RLS testing: `docs/UJI_RLS.md`.
+
+## Conversation language
+- Reply to the human in fluent Indonesian. Keep code, comments, and documents in English, and keep UI text in Indonesian.
