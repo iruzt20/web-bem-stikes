@@ -4,7 +4,7 @@ Goal: prove, not claim, that every access rule in the PRD is enforced by the dat
 
 ## How it works
 
-- Location: `tests/rls/*.test.mjs`, run with `npm run test:rls` (`node --test tests/rls/`). Uses Node's built-in `node:test` and `node:assert` modules and the already-installed `@supabase/supabase-js`; no new dependencies.
+- Location: `tests/rls/*.test.mjs`, run with `npm run test:rls` (`node --test "tests/rls/*.test.mjs"`). Uses Node's built-in `node:test` and `node:assert` modules and the already-installed `@supabase/supabase-js`; no new dependencies.
 - Accounts: the seven accounts from prerequisite P2, credentials in `.env.test.local` (not committed). Variables used:
 
 | Variable | Account |

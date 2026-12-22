@@ -88,25 +88,123 @@ export type Database = {
         }
         Relationships: []
       }
+      categories: {
+        Row: {
+          aktif: boolean
+          created_at: string
+          id: string
+          jenis: string
+          nama: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          aktif?: boolean
+          created_at?: string
+          id?: string
+          jenis: string
+          nama: string
+          updated_at?: string
+        }
+        Update: {
+          aktif?: boolean
+          created_at?: string
+          id?: string
+          jenis?: string
+          nama?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      ormawa: {
+        Row: {
+          aktif: boolean
+          created_at: string
+          id: string
+          kode: string
+          nama: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          aktif?: boolean
+          created_at?: string
+          id?: string
+          kode: string
+          nama: string
+          updated_at?: string
+        }
+        Update: {
+          aktif?: boolean
+          created_at?: string
+          id?: string
+          kode?: string
+          nama?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
-          display_name: string
+          email: string
           id: string
+          nama_lengkap: string
+          ormawa_id: string | null
           role: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
-          display_name?: string
+          email?: string
           id: string
+          nama_lengkap?: string
+          ormawa_id?: string | null
           role?: string
+          updated_at?: string
         }
         Update: {
           created_at?: string
-          display_name?: string
+          email?: string
           id?: string
+          nama_lengkap?: string
+          ormawa_id?: string | null
           role?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_ormawa_id_fkey"
+            columns: ["ormawa_id"]
+            isOneToOne: false
+            referencedRelation: "ormawa"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      signup_email_domains: {
+        Row: {
+          aktif: boolean
+          created_at: string
+          domain: string
+          id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          aktif?: boolean
+          created_at?: string
+          domain: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          aktif?: boolean
+          created_at?: string
+          domain?: string
+          id?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -158,7 +256,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      app_ormawa: { Args: Record<PropertyKey, never>; Returns: string }
+      app_role: { Args: Record<PropertyKey, never>; Returns: string }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      pastikan_profil: { Args: Record<PropertyKey, never>; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
