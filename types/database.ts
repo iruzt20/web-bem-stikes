@@ -258,6 +258,7 @@ export type Database = {
     Functions: {
       app_ormawa: { Args: Record<PropertyKey, never>; Returns: string }
       app_role: { Args: Record<PropertyKey, never>; Returns: string }
+      hook_before_user_created: { Args: { event: Json }; Returns: Json }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       pastikan_profil: { Args: Record<PropertyKey, never>; Returns: undefined }
     }

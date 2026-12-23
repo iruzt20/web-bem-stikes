@@ -32,6 +32,11 @@ function readEnv() {
 
 const env = readEnv();
 
+/** Value of an optional TEST_* variable, or undefined. */
+export function testVariable(name) {
+  return env[name];
+}
+
 /** Returns false when the test can run, otherwise the reason it is skipped. */
 export function skipReason(...accounts) {
   const required = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"];

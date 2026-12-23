@@ -11,3 +11,11 @@
   - `test:rls` is `node --test "tests/rls/*.test.mjs"` (Node 22 does not accept the directory form); `docs/UJI_RLS.md` updated to match.
   - Only `utb-univ.ac.id` and `gmail.com` are seeded; the campus domain is not known yet. `utb-univ.ac.id` is a testing domain: decide before stage 6.
 - Needs human review: yes
+
+## T2.2 — Before User Created hook (2026-12-23)
+- Result: hook migration reviewed by the human, pushed to testing and enabled (P5); R-01 and R-02 passing.
+- Files: `supabase/migrations/20261223001627_hook_domain_daftar.sql`, `tests/rls/daftar.test.mjs`, `tests/rls/helpers.mjs`, `types/database.ts`, `docs/PROGRESS.md`
+- Gates: lint ok, tsc ok, build ok, `db push` ok, `gen:types` ok, `migration list --remote` matches (4/4); P5 done, R-01 passed (unlisted, subdomain and look-alike domains rejected, no profile created), R-02 passed (run once; the human deletes the test account); full `test:rls` before commit: 3 passed, 0 failed, R-02 skipped (opt-in)
+- Commit: `feat(auth): hook pembatasan domain pendaftaran (T2.2)`
+- Issues / decisions: hook is not `security definer` (Supabase guidance); exact domain match, no subdomains; R-02 is opt-in through `TEST_R02_BASE_EMAIL` because it sends a real email.
+- Needs human review: yes
