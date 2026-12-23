@@ -19,3 +19,11 @@
 - Commit: `feat(auth): hook pembatasan domain pendaftaran (T2.2)`
 - Issues / decisions: hook is not `security definer` (Supabase guidance); exact domain match, no subdomains; R-02 is opt-in through `TEST_R02_BASE_EMAIL` because it sends a real email.
 - Needs human review: yes
+
+## T2.3 — Cookie-based Supabase clients and proxy.ts (2026-12-23)
+- Result: browser client, server client and `proxy.ts` (session refresh through `getClaims()`) added; old clients unchanged; human review approved.
+- Files: `lib/supabase/browser.ts`, `lib/supabase/server-session.ts`, `proxy.ts`, `docs/PROGRESS.md`
+- Gates: lint ok (0 errors, 4 old warnings), tsc ok, build ok; `/kegiatan`, `/karya`, `/aspirasi` rendered with data in `npm run dev` (headless Edge, 1280 px); no `getSession()` in the new code. Real session refresh is not yet tested end to end (planned for T2.4).
+- Commit: `feat(auth): klien Supabase berbasis cookie dan proxy.ts (T2.3)`
+- Issues / decisions: the new clients are not imported by any page yet. `src/hooks/use-admin-session.ts` still calls `getSession()` in the browser (old code). For T2.4: route handlers that set session cookies must send no-store cache headers themselves.
+- Needs human review: yes
