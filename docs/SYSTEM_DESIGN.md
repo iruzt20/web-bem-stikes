@@ -195,6 +195,8 @@ Two private buckets in Supabase Storage; there is no fixed URL to a file, only s
 
 Pages read data directly in Server Components, while all changes go through `/api/*` endpoints; endpoints can be tested with Postman using the session cookie from a login.
 
+**Exception for auth.** Sign-up, sign-in, and sign-out call Supabase Auth directly from the browser by design, so the Auth rate limit applies per user (client IP), not per server IP. Email confirmation is the Route Handler `GET /auth/confirm`.
+
 **Pages**
 
 | Path | Content | Access |

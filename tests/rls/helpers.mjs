@@ -6,6 +6,10 @@ import { createClient } from "@supabase/supabase-js";
 
 const TESTING_HOST = "hjevzpnifguewwqdupzt.supabase.co";
 
+// CAPTCHA is on in the testing project with Cloudflare's always-pass test
+// secret, which accepts this dummy token.
+export const CAPTCHA_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
+
 const ACCOUNTS = {
   mahasiswaA: "TEST_MAHASISWA_A",
   mahasiswaB: "TEST_MAHASISWA_B",
@@ -74,6 +78,7 @@ async function signIn(account) {
   const { data, error } = await client.auth.signInWithPassword({
     email: env[`${ACCOUNTS[account]}_EMAIL`],
     password: env[`${ACCOUNTS[account]}_PASSWORD`],
+    options: { captchaToken: CAPTCHA_TOKEN },
   });
   if (error) throw new Error(`Sign-in failed for ${account}: ${error.message}`);
   return { client, userId: data.user.id };

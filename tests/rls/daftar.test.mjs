@@ -7,7 +7,13 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { accountClient, guestClient, skipReason, testVariable } from "./helpers.mjs";
+import {
+  accountClient,
+  CAPTCHA_TOKEN,
+  guestClient,
+  skipReason,
+  testVariable,
+} from "./helpers.mjs";
 
 const REJECTION =
   "Domain email ini tidak diizinkan untuk mendaftar. Gunakan email kampus atau Gmail.";
@@ -36,6 +42,7 @@ test("R-01 sign-up with an unlisted domain is rejected", { skip: r01Skip }, asyn
     const { data, error } = await guestClient().auth.signUp({
       email,
       password: `Uji!${randomUUID()}`,
+      options: { captchaToken: CAPTCHA_TOKEN },
     });
     // The exact message proves the hook rejected it, not some other check.
     assert.equal(error?.message, REJECTION, email);
@@ -58,7 +65,10 @@ test("R-02 sign-up with a listed domain gets role mahasiswa", { skip: r02Skip },
   const { data, error } = await guestClient().auth.signUp({
     email,
     password: `Uji!${randomUUID()}`,
-    options: { data: { role: "super_admin", nama_lengkap: "[UJI] R-02" } },
+    options: {
+      captchaToken: CAPTCHA_TOKEN,
+      data: { role: "super_admin", nama_lengkap: "[UJI] R-02" },
+    },
   });
   assert.equal(error, null);
   assert.ok(data.user?.identities?.length, "a new account must have been created");

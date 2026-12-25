@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AccountMenu } from "@/components/auth/AccountMenu";
 
 const navigationItems = [
   { label: "Beranda", href: "/" },
@@ -41,9 +42,12 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <Link href="/konsultasi" className="hidden shrink-0 items-center gap-2 bg-blue-100 px-4 py-2.5 text-xs font-bold text-blue-900 transition hover:bg-blue-200 sm:inline-flex">
-          Portal Ormawa <span aria-hidden="true">↗</span>
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <AccountMenu />
+          <Link href="/konsultasi" className="hidden shrink-0 items-center gap-2 bg-blue-100 px-4 py-2.5 text-xs font-bold text-blue-900 transition hover:bg-blue-200 sm:inline-flex">
+            Portal Ormawa <span aria-hidden="true">↗</span>
+          </Link>
+        </div>
       </div>
 
       <nav aria-label="Navigasi halaman" className="overflow-x-auto border-t border-slate-100 xl:hidden">

@@ -27,3 +27,21 @@
 - Commit: `feat(auth): klien Supabase berbasis cookie dan proxy.ts (T2.3)`
 - Issues / decisions: the new clients are not imported by any page yet. `src/hooks/use-admin-session.ts` still calls `getSession()` in the browser (old code). For T2.4: route handlers that set session cookies must send no-store cache headers themselves.
 - Needs human review: yes
+
+## T2.4 — Sign-up, sign-in, email confirmation, sign-out (2026-12-26)
+- Result: `/daftar`, `/masuk`, `/auth/confirm` and a header sign-in/sign-out control with Turnstile added; human review approved; the manual email flow is still pending.
+- Files: `app/daftar/page.tsx`, `app/masuk/page.tsx`, `app/auth/confirm/route.ts`, `components/auth/{AccountMenu,AuthCard,SignInForm,SignUpForm,TurnstileWidget}.tsx`, `lib/auth/{error-messages,next-path}.ts`, `components/site-chrome.tsx`, `tests/rls/helpers.mjs`, `tests/rls/daftar.test.mjs`, `.env.example`, `tests/unit/next-path.test.mjs`, `package.json` (script `test:unit`), `docs/SYSTEM_DESIGN.md`, `docs/PROGRESS.md`
+- Gates: lint ok (0 errors, 4 old warnings), tsc ok, build ok; `test:rls` R-01, R-08, R-09 passed, R-02 skipped (opt-in); `test:unit` passed (`safeNextPath`); new and old pages rendered in `npm run dev` at 360 and 1280 px with no horizontal scroll; in the browser: unlisted domain message, wrong password message, new captcha token after an error, invalid confirm token with `next=//evil.com` stays on the site. Not proven: confirmation email and link, successful sign-in, sign-out, session refresh (manual flow).
+- Commit: `feat(auth): halaman daftar, masuk, dan konfirmasi email (T2.4)`
+- Issues / decisions: sign-up and sign-in call Supabase from the browser, so Auth rate limits count per user IP; only confirmation is a route handler. The header now creates the cookie client next to the old client, which logs a "Multiple GoTrueClient instances" warning on old pages until the old client is removed. Sign-out uses `scope: "local"`, so only this device is signed out.
+- Open risks:
+  - Email scanners may consume the confirmation link before the user clicks it.
+  - `nama_lengkap`: `profiles` is already protected (constraint `profiles_nama_lengkap_check`, max 100, and the signup trigger truncates). Only the copy in Auth `user_metadata` has no limit beyond the form; nothing reads it for decisions.
+  - The signed-in UI state and the full email flow are not yet tested live.
+- Dashboard settings for the human:
+  - Custom SMTP (the built-in mailer only reaches project team members; Free projects created on or after 2026-06-03 cannot edit templates without it).
+  - Authentication, URL Configuration: Site URL = Preview address; Redirect URLs = `<preview>/auth/confirm` and `http://localhost:3000/auth/confirm`.
+  - Email template "Confirm signup" link: `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email`.
+  - Email provider: "Confirm email" on, minimum password length 8.
+  - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in `.env.local` and the Vercel Preview environment, then redeploy.
+- Needs human review: yes
