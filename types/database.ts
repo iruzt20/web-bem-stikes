@@ -261,6 +261,10 @@ export type Database = {
       hook_before_user_created: { Args: { event: Json }; Returns: Json }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       pastikan_profil: { Args: Record<PropertyKey, never>; Returns: undefined }
+      ubah_role: {
+        Args: { p_ormawa_id?: string; p_role: string; p_user_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

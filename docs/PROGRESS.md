@@ -53,6 +53,14 @@
   - The profile row was role `mahasiswa`, `ormawa_id` null, `nama_lengkap` from the form.
   - The test account was deleted afterwards.
 
+## T2.5 — Role changes and account admin page (2026-12-26)
+- Result: RPC `ubah_role` pushed to the testing project; `/admin/pengguna` and `PATCH /api/admin/pengguna/[id]` added; human review approved.
+- Files: `supabase/migrations/20261225192121_ubah_role.sql`, `supabase/tests/cek_t25.sql`, `tests/rls/ubah_role.test.mjs`, `tests/unit/role-change.test.mjs`, `app/admin/pengguna/page.tsx`, `app/api/admin/pengguna/[id]/route.ts`, `components/admin/RoleForm.tsx`, `lib/admin/role-change.ts`, `lib/api/{responses,same-origin}.ts`, `types/database.ts`, `docs/PROGRESS.md`
+- Gates: lint ok (0 errors, 4 old warnings), tsc ok, build ok, `db push` ok, `gen:types` ok, `migration list --remote` matches (5/5); `test:rls` 8 passed, 0 failed, R-02 skipped (opt-in); R-03 to R-07 all ran and passed; `test:unit` 21/21. Headless Edge against `npm run dev` at 360 and 1280 px: guest redirected to `/masuk` (PATCH 401), student and BEM officer see the refusal (PATCH 403), super admin saves and restores a role through the UI, self-demotion of the only super admin gives 409; `/kegiatan`, `/karya`, `/aspirasi` render with no horizontal scroll and no page exceptions.
+- Commit: `feat(admin): ubah role pengguna oleh super admin (T2.5)`
+- Issues / decisions: `ubah_role` also rejects inactive ormawa and the `bem` row. The page check for super admin is inline; T2.6 replaces it with `requireRole()` and adds the menu item. The account list is paged (25 per page) with no search. `supabase/tests/cek_t25.sql` was run by the human in the testing SQL editor and returned "Success. No rows returned" (R-07 proven with more than one super admin). The testing project keeps exactly ONE super admin on purpose, so that the automated R-07 runs on every `test:rls`; the two-super-admin rule of the PRD applies to production (Stage 6).
+- Needs human review: yes
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.
@@ -66,3 +74,6 @@
 - Vercel Preview is behind Vercel Authentication, so confirmation links open only in a browser signed in to Vercel; test accounts of other people need protection disabled or a production URL (decide at UAT).
 - Email scanners (for example Safe Links on campus email) may consume the confirmation link before the user clicks; test with a campus address at UAT.
 - Pin the Supabase CLI version in `package.json` (small task).
+- Role changes have no audit trail (who changed whose role); the PRD does not require one yet.
+- Deleting the last super admin through the dashboard is not guarded; recovery is through the SQL editor.
+- The `/admin/pengguna` list has no search (25 accounts per page); add search before the user count grows.
