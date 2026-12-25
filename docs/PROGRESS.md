@@ -45,3 +45,24 @@
   - Email provider: "Confirm email" on, minimum password length 8.
   - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in `.env.local` and the Vercel Preview environment, then redeploy.
 - Needs human review: yes
+- Live test (passed; supersedes the "pending" and "not yet tested live" notes above about the email flow), on the Preview (stable branch alias `https://web-bem-stikes-git-migrasi-b-irzt.vercel.app`):
+  - Sign-up with a Gmail +alias showed the neutral confirmation message; the new Auth user was "Waiting for verification".
+  - The confirmation email arrived through the custom SMTP with a `/auth/confirm?token_hash=pkce_...&type=email` link; clicking it signed the user in and redirected to `/`.
+  - The Keluar button stayed after a reload (cookie session and `proxy.ts` work on Vercel).
+  - Sign-out returned to the Masuk button; sign-in with the correct password worked.
+  - The profile row was role `mahasiswa`, `ormawa_id` null, `nama_lengkap` from the form.
+  - The test account was deleted afterwards.
+
+## Dashboard settings applied to the testing project (replicate in production at Stage 6)
+- [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
+- [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.
+- [ ] Custom SMTP (Gmail for the MVP; switch to a BEM-only Gmail account before UAT).
+- [ ] URL Configuration: Site URL = the stable preview alias; Redirect URLs = `<alias>/auth/confirm` and `http://localhost:3000/auth/confirm`. Production needs its own Site URL and Redirect URLs.
+- [ ] Email template "Confirm signup": subject "Konfirmasi email akun BEM KM STIKes Dharma Husada"; link `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email`.
+- [ ] Email provider: Confirm email is ON (proven by the live test).
+
+## Open issues
+- Server-side minimum password length (should be 8) could not be located in the dashboard and is unverified; the form enforces 8. Verify before Stage 6.
+- Vercel Preview is behind Vercel Authentication, so confirmation links open only in a browser signed in to Vercel; test accounts of other people need protection disabled or a production URL (decide at UAT).
+- Email scanners (for example Safe Links on campus email) may consume the confirmation link before the user clicks; test with a campus address at UAT.
+- Pin the Supabase CLI version in `package.json` (small task).
