@@ -61,6 +61,20 @@
 - Issues / decisions: `ubah_role` also rejects inactive ormawa and the `bem` row. The page check for super admin is inline; T2.6 replaces it with `requireRole()` and adds the menu item. The account list is paged (25 per page) with no search. `supabase/tests/cek_t25.sql` was run by the human in the testing SQL editor and returned "Success. No rows returned" (R-07 proven with more than one super admin). The testing project keeps exactly ONE super admin on purpose, so that the automated R-07 runs on every `test:rls`; the two-super-admin rule of the PRD applies to production (Stage 6).
 - Needs human review: yes
 
+## T2.6 — Route guards and role-based menu (2026-12-26)
+- Result: shared `requireRole()`, `proxy.ts` redirects on `/admin` and `/bem`, header and home links follow the role; human review approved.
+- Files: `lib/auth/{roles,viewer,require-role}.ts`, `app/api/me/route.ts`, `components/auth/useViewerRole.ts`, `tests/unit/roles.test.mjs`, `tests/rls/viewer.test.mjs`, `proxy.ts`, `components/site-chrome.tsx`, `app/page.tsx`, `app/admin/pengguna/page.tsx`, `app/api/admin/pengguna/[id]/route.ts`, `docs/SYSTEM_DESIGN.md`, `docs/PROGRESS.md`
+- Gates: no migration; lint ok (0 errors, 4 old warnings), tsc ok, build ok; `test:rls` 13 passed, 0 failed, R-02 skipped (opt-in); `test:unit` 26/26. Headless Edge against `npm run dev` at 360 and 1280 px for guest, student, ormawa officer, BEM officer and super admin: menu, `/admin/pengguna`, `/bem` and PATCH behaved per role; old pages rendered for guest and super admin with no horizontal scroll and no page exceptions.
+- Commit: `feat(auth): requireRole, menu berbasis role, dan penjaga rute (T2.6)`
+- Issues / decisions: unlike the plan text, a wrong role on `/admin/*` sees the "tidak berwenang" message instead of a redirect (human asked to keep the visible behavior). `/bem` has no page yet, so allowed roles get 404. `GET /api/me` added for the menu. `/konsultasi` and `/dashboard` are old mock pages and are not guarded; only the links to `/konsultasi` are hidden.
+- Follow-ups:
+  - `/konsultasi` and `/dashboard` are old mock pages that anyone can open by URL (only the links are hidden); replace and guard them in Stage 3.
+  - `/bem` is guarded in `proxy.ts` but has no page yet.
+  - The super admin's header menu needs sideways scrolling on a phone; fix in the navigation design.
+  - `/api/me` is called twice on the home page (header and page); use one shared provider if it matters.
+  - The proxy redirect was tested locally, not yet on the Vercel Preview.
+- Needs human review: yes
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.
@@ -77,3 +91,8 @@
 - Role changes have no audit trail (who changed whose role); the PRD does not require one yet.
 - Deleting the last super admin through the dashboard is not guarded; recovery is through the SQL editor.
 - The `/admin/pengguna` list has no search (25 accounts per page); add search before the user count grows.
+- `/konsultasi` and `/dashboard` are old mock pages that anyone can open by URL (only the links are hidden); replace and guard them in Stage 3.
+- `/bem` is guarded in `proxy.ts` but has no page yet.
+- The super admin's header menu needs sideways scrolling on a phone; fix in the navigation design.
+- `/api/me` is called twice on the home page (header and page); use one shared provider if it matters.
+- The T2.6 proxy redirect was tested locally, not yet on the Vercel Preview.

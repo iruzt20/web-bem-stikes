@@ -214,7 +214,7 @@ Pages read data directly in Server Components, while all changes go through `/ap
 | `/bem/karya`, `/bem/aspirasi` | Review works; handle aspirations | BEM Officer, Super Admin |
 | `/admin/pengguna`, `/admin/kategori` | Account roles and ormawa; categories | Super Admin |
 
-The role check in the proxy only redirects the display (redirect to `/masuk` or the home page); real security stays in RLS and database functions.
+The role check in the proxy only redirects the display: guests on `/admin` and `/bem` go to `/masuk`, wrong roles on `/bem` go to the home page, and wrong roles on `/admin` see a "tidak berwenang" message on the page. Pages and Route Handlers share `requireRole()`; real security stays in RLS and database functions.
 
 **Endpoints**
 
@@ -232,6 +232,7 @@ The role check in the proxy only redirects the display (redirect to `/masuk` or 
 | `POST /api/konsultasi/[id]/resubmit` (multipart) | Ormawa Officer | Upload + RPC `resubmit_konsultasi` |
 | `POST /api/konsultasi/[id]/lepas-reviewer` | Super Admin | RPC `lepas_reviewer` |
 | `GET /api/konsultasi/[id]/file/[eventId]` | Authorized party | Check RLS, then redirect to a 60-second signed URL |
+| `GET /api/me` | Anyone | Returns the caller's own role (null for guests), used by the menu |
 | `PATCH /api/admin/pengguna/[id]` | Super Admin | RPC `ubah_role` |
 | `POST` and `PATCH /api/admin/kategori` | Super Admin | Direct write (RLS) |
 | `GET /api/health` | Anyone | Reads one public row to keep the Supabase project active |

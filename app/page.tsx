@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useViewerRole } from "@/components/auth/useViewerRole";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { CONSULTATION_ROLES, hasRole } from "@/lib/auth/roles";
 import type { KalenderEvent } from "@/lib/calendar-events";
 import { useCalendarEvents } from "@/src/hooks/use-calendar-events";
 
@@ -60,6 +62,7 @@ const healthStories = [
 ];
 
 export default function Home() {
+  const viewerRole = useViewerRole();
   const { events: agenda } = useCalendarEvents();
   const today = new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
@@ -311,12 +314,14 @@ export default function Home() {
               >
                 Kirim aspirasi <span aria-hidden="true">→</span>
               </Link>
-              <Link
-                href="/konsultasi"
-                className="border border-[#205f97] px-4 py-3 text-xs font-bold text-[#205f97] transition hover:bg-white/60"
-              >
-                Konsultasi berkas <span aria-hidden="true">↗</span>
-              </Link>
+              {hasRole(viewerRole, CONSULTATION_ROLES) && (
+                <Link
+                  href="/konsultasi"
+                  className="border border-[#205f97] px-4 py-3 text-xs font-bold text-[#205f97] transition hover:bg-white/60"
+                >
+                  Konsultasi berkas <span aria-hidden="true">↗</span>
+                </Link>
+              )}
             </div>
           </div>
         </section>

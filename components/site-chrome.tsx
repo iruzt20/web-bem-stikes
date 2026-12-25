@@ -3,20 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AccountMenu } from "@/components/auth/AccountMenu";
-
-const navigationItems = [
-  { label: "Beranda", href: "/" },
-  { label: "Kalender", href: "/kegiatan" },
-  { label: "Karya", href: "/karya" },
-  // { label: "Struktur", href: "/struktur" },
-  // { label: "Dokumen", href: "/dokumen" },
-  // { label: "Galeri", href: "/galeri" },
-  { label: "Aspirasi", href: "/aspirasi" },
-  { label: "Konsultasi", href: "/konsultasi" },
-];
+import { useViewerRole } from "@/components/auth/useViewerRole";
+import { CONSULTATION_ROLES, hasRole, menuFor } from "@/lib/auth/roles";
 
 export function SiteHeader() {
   const pathname = usePathname();
+  // Links follow the role for convenience only; hiding one protects nothing.
+  const role = useViewerRole();
+  const navigationItems = menuFor(role);
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -44,9 +38,11 @@ export function SiteHeader() {
 
         <div className="flex shrink-0 items-center gap-2">
           <AccountMenu />
-          <Link href="/konsultasi" className="hidden shrink-0 items-center gap-2 bg-blue-100 px-4 py-2.5 text-xs font-bold text-blue-900 transition hover:bg-blue-200 sm:inline-flex">
-            Portal Ormawa <span aria-hidden="true">↗</span>
-          </Link>
+          {hasRole(role, CONSULTATION_ROLES) && (
+            <Link href="/konsultasi" className="hidden shrink-0 items-center gap-2 bg-blue-100 px-4 py-2.5 text-xs font-bold text-blue-900 transition hover:bg-blue-200 sm:inline-flex">
+              Portal Ormawa <span aria-hidden="true">↗</span>
+            </Link>
+          )}
         </div>
       </div>
 

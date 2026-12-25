@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
 import { RoleForm } from "@/components/admin/RoleForm";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import type { Role } from "@/lib/admin/role-change";
-import { createSupabaseServerClient } from "@/lib/supabase/server-session";
+import { requireRole } from "@/lib/auth/require-role";
+import { SUPER_ADMIN_ROLES } from "@/lib/auth/roles";
 
 export const metadata: Metadata = { title: "Kelola Pengguna | BEM KM STIKes Dharma Husada" };
 
@@ -28,15 +29,11 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 export default async function AdminPenggunaPage({ searchParams }: PageProps<"/admin/pengguna">) {
-  const supabase = await createSupabaseServerClient();
-  const { data: auth } = await supabase.auth.getClaims();
-  if (!auth?.claims) redirect("/masuk?next=/admin/pengguna");
-  const userId = auth.claims.sub;
-
   // Display check only: ubah_role and RLS enforce access. The BEM officer can
   // read profiles by policy but must not see this page.
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
-  if (me?.role !== "super_admin") {
+  const access = await requireRole(SUPER_ADMIN_ROLES);
+  if (access.status === "guest") redirect("/masuk?next=/admin/pengguna");
+  if (access.status === "forbidden") {
     return (
       <Shell>
         <p role="alert" className="mt-4 border border-red-300 bg-red-50 p-3 text-sm text-red-800">
@@ -46,6 +43,7 @@ export default async function AdminPenggunaPage({ searchParams }: PageProps<"/ad
     );
   }
 
+  const { supabase, userId } = access;
   const { halaman } = await searchParams;
   const page = Math.max(1, Math.trunc(Number(halaman)) || 1);
   const from = (page - 1) * PAGE_SIZE;
