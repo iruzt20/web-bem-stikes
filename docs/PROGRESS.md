@@ -75,6 +75,32 @@
   - The proxy redirect was tested locally, not yet on the Vercel Preview.
 - Needs human review: yes
 
+## T2.7 — Stage 2 gate (2026-12-26)
+- Result: Stage 2 access tests green; rights audit run by the human with no `GAGAL` row; human review approved.
+- Stage 2 gate closed by the human on 2026-12-26.
+- Files: `supabase/tests/audit_hak.sql`, `tests/rls/referensi.test.mjs`, `docs/PROGRESS.md`
+- Gates: no migration (`migration list --remote` matches 5/5); lint ok (0 errors, 4 old warnings), tsc ok, build ok; `test:rls` 15 passed, 0 failed, 1 skipped (R-02, opt-in); `test:unit` 26/26. Against `npm run dev` with guest, student, ormawa officer, BEM officer and super admin: `PATCH /api/admin/pengguna/[id]` gives 401, 403, 403, 403, 200, and 403 for a foreign Origin; headless Edge at 360 and 1280 px (guest and super admin) showed no horizontal scroll and no page exceptions on the Stage 2 pages, `/`, `/kegiatan`, `/karya`, `/aspirasi`.
+- Stage 2 gate:
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| AC-01 | passed | R-01 today; form message checked in T2.4 |
+| AC-02 | passed | R-02 to R-07 |
+| AC-03 | passed | R-04, R-08, R-09, role checks above, and the rights audit (R-60 to R-62) |
+| R-01 | passed | today |
+| R-02 | passed | 2026-12-26, CAPTCHA on with the dummy captcha token; the human ran `node --test tests/rls/daftar.test.mjs` with `TEST_R02_BASE_EMAIL` set for that run and deleted the account in the dashboard |
+| R-03 to R-09 | passed | today |
+| R-37 | not yet testable | `aspiration_senders` is created in Stage 3.3; the audit already checks it and reports `BELUM` |
+| R-60 to R-62 | passed | the human ran `audit_hak.sql` in the testing SQL editor on 2026-12-26: no `GAGAL` row, all 7 public tables have RLS, every new function has a locked `search_path` and no anon execute |
+
+- Commit: `test(db): audit hak akses dan uji tulis tabel referensi (T2.7)`
+- Issues / decisions:
+  - Added a test without an R number for the `ormawa` and `categories` write policies from T2.1, which had none.
+  - Audit rows marked `SEMENTARA` (removed in Stage 3): anon and authenticated INSERT on `works` and `aspirations`; authenticated INSERT, UPDATE, DELETE on `calendar_events` (RLS limits them to BEM); `is_admin()` executable by anon.
+  - `bersihkan_data_uji.sql` (named in `docs/UJI_RLS.md`) was not created: no test leaves `[UJI]` rows yet.
+  - The first `npm run dev` session did not answer within 5 minutes and then returned 404 for `/api/*`; `next start` and a restarted dev server answered correctly.
+- Needs human review: yes
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.
@@ -96,3 +122,4 @@
 - The super admin's header menu needs sideways scrolling on a phone; fix in the navigation design.
 - `/api/me` is called twice on the home page (header and page); use one shared provider if it matters.
 - The T2.6 proxy redirect was tested locally, not yet on the Vercel Preview.
+- The first `npm run dev` in the T2.7 session did not respond for over 5 minutes and later returned 404 on `/api/*`; a restart fixed it, the production build is correct, and Next warned about a slow filesystem on this drive. Watch whether it repeats.
