@@ -43,3 +43,7 @@ next-env.d.ts
 struktur.txt
 
 /.kilo
+
+# Impeccable, installed locally
+.claude/skills/impeccable/
+.claude/agents/impeccable-*.md

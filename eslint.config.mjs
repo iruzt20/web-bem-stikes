@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Halaman yang disembunyikan (diarsipkan, tidak ikut lint)
     "arsip/**",
+    // Locally installed agent tooling, not application code
+    ".claude/**",
   ]),
 ]);
 

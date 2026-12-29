@@ -30,5 +30,12 @@ References: PRD v1.0 and the System Design document (Phase 3). `TECH_STACK.md` i
 - Task plan and gates: `docs/PHASE4_PLAN.md`; do one task per session, log it in `docs/PROGRESS.md`.
 - Source of truth: `docs/PRD.md` and `docs/SYSTEM_DESIGN.md`; RLS testing: `docs/UJI_RLS.md`.
 
+## Design rules
+- Before UI work, read `PRODUCT.md`, `DESIGN.md`, `docs/design/DESIGN_DECISIONS.md`, and `docs/design/DESIGN_REVIEW.md`. Do not repeat their content here.
+- Order of authority: see "Order of authority" in `docs/design/DESIGN_DECISIONS.md`. Report a conflict; do not resolve it silently.
+- No UI code before the user approves the page specification ("Page specification" in `docs/design/DESIGN_DECISIONS.md`).
+- A design task must not change auth, RLS, API routes, or the schema. If it needs to, stop and report.
+- Ask before adding a dependency, including a tool downloaded through `npx`.
+
 ## Conversation language
 - Reply to the human in fluent Indonesian. Keep code, comments, and documents in English, and keep UI text in Indonesian.

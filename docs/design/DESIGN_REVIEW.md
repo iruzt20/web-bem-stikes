@@ -1,0 +1,40 @@
+# Design Review
+
+Applies to each UI page. Every item must pass; one failure means the page is not accepted. AGENT reports evidence, and the user makes the final decision.
+
+## Steps
+
+1. Compare the page with its approved specification.
+2. Run one `/impeccable critique` on the page. The score is an indicator, not a pass mark.
+3. Propose fixes, wait for approval, and apply them in one round.
+4. Run `/impeccable polish`, then the gate below.
+5. Record the result. More rounds only if a gate item fails.
+
+Run `/impeccable audit` once across all pages before UAT.
+
+## Gate
+
+| # | Requirement | Evidence |
+|---|---|---|
+| G1 | Text contrast is at least 4.5:1; large text and control borders at least 3:1 | Detector on the running page and token values |
+| G2 | No page-level horizontal scroll at 360, 768, and 1280px | Screenshot at each width |
+| G3 | Every action works by keyboard with visible focus | Tab through the page |
+| G4 | Loading, empty, error, and success states exist where data or input is involved | Screenshot of each state |
+| G5 | `prefers-reduced-motion` removes movement and hides no content | Check with the setting on |
+| G6 | Every detector finding is fixed or has a written reason | Detector output |
+| G7 | Flow, permissions, API, and schema are unchanged | Diff review |
+| G8 | Colors, type, and spacing use `DESIGN.md` tokens | Diff review |
+| G9 | Type check and tests pass; lint has no errors and no new warnings compared with the baseline (4 warnings in `.github/modernize/`) | Command output |
+
+Detector on the running page, through the installed launcher (not `npx`; on Windows outside Git Bash use `impeccable.cmd`):
+
+```bash
+.claude/skills/impeccable/scripts/impeccable detect http://localhost:3000/karya
+```
+
+Scanning source files alone is not enough: contrast and layout rules need the rendered page.
+
+## Results
+
+| Date | Page | Critique score | Failed items | Exceptions and reason | User decision |
+|---|---|---|---|---|---|

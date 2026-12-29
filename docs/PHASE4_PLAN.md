@@ -36,6 +36,8 @@ The test framework (`tests/rls/`, the `npm run test:rls` script, helper that sig
 
 ## Stage 3: features one by one
 
+Design (D17 in `docs/design/DESIGN_DECISIONS.md`): every task with UI includes the page specification and the review gate. The landing page redesign is part of T3.5.1.
+
 Fixed order: Calendar, Works (Karya), Aspirations, Consultations, then common parts. Each feature follows a five-step pattern: migration and RLS, access tests, endpoint, UI, AC gate. The next feature does not start until the previous feature's gate passes and the human says continue.
 
 ### 3.1 Event calendar (AC-04 through AC-06)
