@@ -10,6 +10,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-ui: var(--font-manrope), sans-serif;
 }
 
 @theme {
@@ -39,6 +40,61 @@
   --color-indigo-500: #547fb3;
   --color-indigo-600: #3d679b;
   --color-indigo-700: #315584;
+}
+
+/* Design system tokens (DESIGN.md). Additive: rebuilt pages use these names; the
+   scales above and --font-sans stay for the pages not yet rebuilt. Spacing uses
+   Tailwind's numeric scale, because a --spacing-md would change max-w-md. */
+@theme {
+  --color-primary: #205f97;
+  --color-primary-hover: #173f68;
+  --color-primary-deep: #17344f;
+  --color-blue-tint: #d9ecff;
+  --color-blue-soft: #b8dbff;
+  --color-blue-mid: #91c1ea;
+  --color-ink: #17344f;
+  --color-ink-muted: #52677e;
+  --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+  --color-border: #e2e8f0;
+  --color-border-control: #6a7e94;
+  --color-success: #1b6e45;
+  --color-success-tint: #e6f4ec;
+  --color-warning: #855000;
+  --color-warning-tint: #fdf3dc;
+  --color-danger: #b3261e;
+  --color-danger-tint: #fdecea;
+
+  --text-display: 3.5rem;
+  --text-display--font-weight: 700;
+  --text-display--line-height: 1.08;
+  --text-display--letter-spacing: -0.03em;
+  --text-display-mobile: 2.25rem;
+  --text-display-mobile--font-weight: 700;
+  --text-display-mobile--line-height: 1.15;
+  --text-display-mobile--letter-spacing: -0.02em;
+  --text-headline: 1.75rem;
+  --text-headline--font-weight: 700;
+  --text-headline--line-height: 1.25;
+  --text-headline--letter-spacing: -0.015em;
+  --text-title: 1.25rem;
+  --text-title--font-weight: 600;
+  --text-title--line-height: 1.35;
+  --text-body: 1rem;
+  --text-body--font-weight: 400;
+  --text-body--line-height: 1.6;
+  --text-label: 0.875rem;
+  --text-label--font-weight: 600;
+  --text-label--line-height: 1.45;
+
+  /* DESIGN.md "sm" and "md"; named apart so rounded-sm and rounded-md keep
+     their value. */
+  --radius-control: 6px;
+  --radius-box: 10px;
+
+  --shadow-float: 0 8px 24px rgb(23 52 79 / 0.12);
+
+  --container-page: 75rem;
 }
 
 body {

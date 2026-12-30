@@ -137,6 +137,16 @@
   - The active-organizer rule is in the API only; a BEM account calling Supabase directly can still pick an inactive ormawa.
 - Needs human review: yes
 
+## T3.1.2b — Design tokens and Manrope (2026-12-31)
+- Result: the `DESIGN.md` tokens and the Manrope typeface are available as new utilities; no page uses them yet and nothing looks different.
+- Files: `app/globals.css`, `app/layout.tsx`, `docs/design/specs/header-footer.md` (approved with corrections, applied in T3.1.2c), `docs/PROGRESS.md`
+- Gates: lint ok (0 errors, 4 baseline warnings), tsc ok, build ok, `test:unit` 40/40. Built CSS: 0 rules and 0 custom properties changed or removed. Screenshots of 8 pages at 360 and 1280px: identical except inside the Cloudflare CAPTCHA widget on `/masuk` and `/daftar`, which also differs between two runs of the same build.
+- Commit: `feat(ui): token desain dan font Manrope (T3.1.2b)` (approved)
+- Issues / decisions:
+  - Radii are named `rounded-control` and `rounded-box` so that `rounded-sm` and `rounded-md` keep their value; no spacing tokens.
+  - Manrope is not preloaded until a page uses it (T3.1.2c).
+- Needs human review: yes
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.
