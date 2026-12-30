@@ -1,4 +1,4 @@
--- Rights audit (docs/UJI_RLS.md: R-37 and R-60 to R-62), run by a human in the
+-- Rights audit (docs/UJI_RLS.md: R-37 and R-60 to R-62, plus the archive schema), run by a human in the
 -- SQL editor of the TESTING project. Run the whole file at once. It only reads
 -- the system catalogs and returns one table; paste all rows into the report.
 --
@@ -53,10 +53,10 @@ expected_writes (role_name, relname, privilege, columns, status) as (
     ('authenticated', 'works', 'INSERT', 'author_email,author_name,category,description,file_path,title', 'SEMENTARA'),
     ('anon', 'aspirations', 'INSERT', 'anonymous,author_name,category,message,target_unit', 'SEMENTARA'),
     ('authenticated', 'aspirations', 'INSERT', 'anonymous,author_name,category,message,target_unit', 'SEMENTARA'),
-    -- Old calendar table, rows limited by RLS to BEM (T3.1.1 rebuilds it).
-    ('authenticated', 'calendar_events', 'INSERT', 'category,created_at,created_by,description,event_date,event_time,id,title', 'SEMENTARA'),
-    ('authenticated', 'calendar_events', 'UPDATE', 'category,created_at,created_by,description,event_date,event_time,id,title', 'SEMENTARA'),
-    ('authenticated', 'calendar_events', 'DELETE', '*', 'SEMENTARA')
+    -- Rows limited by RLS to BEM officers and the super admin.
+    ('authenticated', 'calendar_events', 'INSERT', 'deskripsi,event_end,event_start,judul,lokasi,penyelenggara_id', 'OK'),
+    ('authenticated', 'calendar_events', 'UPDATE', 'deskripsi,event_end,event_start,judul,lokasi,penyelenggara_id', 'OK'),
+    ('authenticated', 'calendar_events', 'DELETE', '*', 'OK')
 ),
 r60 as (
   select 'R-60' as kasus,
@@ -162,11 +162,44 @@ r37 as (
            ) then 'GAGAL'
            else 'OK'
          end as status
+),
+
+-- Archived old tables: client roles must not reach the schema or any table in it.
+arsip as (
+  select 'ARSIP' as kasus,
+         format('%s pada arsip_lama', r.role_name) as objek,
+         case when x.terbuka then 'bisa diakses' else 'tertutup' end as temuan,
+         case when x.terbuka then 'GAGAL' else 'OK' end as status
+  from roles r
+  cross join lateral (
+    select has_schema_privilege(r.role_name, 'arsip_lama', 'USAGE')
+      or exists (
+        select 1
+        from pg_catalog.pg_class c
+        where c.relnamespace = 'arsip_lama'::regnamespace
+          and c.relkind = 'r'
+          and (has_any_column_privilege(r.role_name, c.oid, 'SELECT, INSERT, UPDATE')
+               or has_table_privilege(r.role_name, c.oid, 'DELETE, TRUNCATE'))
+      ) as terbuka
+  ) x
+),
+
+-- calendar_events.dibuat_oleh is not readable through the API.
+kolom_tertutup as (
+  select 'R-10' as kasus,
+         format('%s SELECT calendar_events.dibuat_oleh', r.role_name) as objek,
+         case when has_column_privilege(r.role_name, 'public.calendar_events', 'dibuat_oleh', 'SELECT')
+              then 'bisa dibaca' else 'tertutup' end as temuan,
+         case when has_column_privilege(r.role_name, 'public.calendar_events', 'dibuat_oleh', 'SELECT')
+              then 'GAGAL' else 'OK' end as status
+  from roles r
 )
 
 select kasus, objek, temuan, status
 from (
   select * from r37
+  union all select * from arsip
+  union all select * from kolom_tertutup
   union all select * from r60
   union all select * from r61
   union all select * from r62

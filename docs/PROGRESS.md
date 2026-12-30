@@ -101,6 +101,18 @@
   - The first `npm run dev` session did not answer within 5 minutes and then returned 404 for `/api/*`; `next start` and a restarted dev server answered correctly.
 - Needs human review: yes
 
+## T3.1.1 — Calendar migration and access tests (2026-12-31)
+- Result: calendar_events rebuilt with RLS and pushed to the testing project; old table and its 4 rows moved to schema arsip_lama; admin login and event form removed from /kegiatan.
+- Files: `supabase/migrations/20261230184636_kalender_baru.sql`, `types/database.ts`, `supabase/seed.sql`, `supabase/tests/{audit_hak,cek_t311,bersihkan_data_uji}.sql`, `tests/rls/kegiatan.test.mjs`, `tests/unit/waktu.test.mjs`, `lib/waktu.ts`, `lib/calendar-events.ts`, `src/hooks/use-calendar-events.ts`, `components/kegiatan/CalendarView.tsx`, `README.md`, `docs/PHASE4_PLAN.md`, `docs/design/{DESIGN_DECISIONS,DESIGN_REVIEW}.md`, `docs/PROGRESS.md`
+- Gates: lint ok (0 errors, 4 baseline warnings), tsc ok, build ok, `db push` ok, `gen:types` ok, `migration list --remote` matches (6/6); `test:rls` 20 passed, 0 failed, R-02 skipped (opt-in); R-10 to R-14 passed; `test:unit` 30/30; no `[UJI]` rows remain (6 seed events). Seed, `cek_t311` (4 old rows, archive closed, dibuat_oleh filled) and `audit_hak` (32 rows: 26 OK, 5 SEMENTARA, 1 BELUM, 0 GAGAL) were run on the testing project through the Supabase connector with the human approval. Browser: /, /kegiatan, /karya, /aspirasi at 360 and 1280 px, /kegiatan also at 768 px, guest and BEM officer. Limited review gate (D19) recorded in `docs/design/DESIGN_REVIEW.md`.
+- Commit: `feat(db): kalender baru dengan RLS dan uji akses (T3.1.1)`
+- Issues / decisions:
+  - Events cannot be managed in the UI until T3.1.2 (/bem/kegiatan).
+  - A multi-day event is listed on its start date only; the full display belongs to T3.1.2.
+  - The load error appears after about 8 seconds, because supabase-js retries three times.
+  - The CLI asked for consent in agent mode; the approved push was run with `--yes`.
+- Needs human review: yes
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.
@@ -123,3 +135,4 @@
 - `/api/me` is called twice on the home page (header and page); use one shared provider if it matters.
 - The T2.6 proxy redirect was tested locally, not yet on the Vercel Preview.
 - The first `npm run dev` in the T2.7 session did not respond for over 5 minutes and later returned 404 on `/api/*`; a restart fixed it, the production build is correct, and Next warned about a slow filesystem on this drive. Watch whether it repeats.
+- `app/konsultasi/page.tsx` (public mock page) and `arsip/halaman-disembunyikan/galeri/page.tsx` contain hardcoded accounts or passwords. The repo is public: treat them as leaked and do not reuse them. Removing the mock login before T3.4.3 is recommended.

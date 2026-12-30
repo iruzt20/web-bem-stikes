@@ -1,12 +1,28 @@
 -- Data contoh untuk project TESTING saja. Semua judul berawalan [CONTOH].
 -- Jangan dijalankan di produksi.
 
-insert into public.calendar_events (id, event_date, title, category, event_time, description)
-values
-  ('contoh-agenda-1', '2026-10-04', '[CONTOH] Baksos dan Pemeriksaan Mata Gratis', 'Pengabdian', '08:00 - Selesai', 'Data contoh untuk pengujian.'),
-  ('contoh-agenda-2', '2026-10-12', '[CONTOH] Workshop Penulisan Proposal', 'Akademik', '13:30 WIB', 'Data contoh untuk pengujian.'),
-  ('contoh-agenda-3', '2026-10-20', '[CONTOH] Pelantikan Pengurus Ormawa', 'Organisasi', '09:00 WIB', 'Data contoh untuk pengujian.'),
-  ('contoh-agenda-4', '2026-10-28', '[CONTOH] Rapat Koordinasi BEM dan Prodi', 'Internal', '15:00 WIB', 'Data contoh untuk pengujian.')
+insert into public.calendar_events (id, judul, deskripsi, event_start, event_end, lokasi, penyelenggara_id)
+select v.id::uuid, v.judul, 'Data contoh untuk pengujian.',
+       v.mulai::timestamptz, v.selesai::timestamptz, '[CONTOH] ' || v.lokasi, o.id
+from (values
+  -- Tanpa waktu selesai.
+  ('11000000-0000-4000-8000-000000000001', '[CONTOH] Baksos dan Pemeriksaan Mata Gratis',
+   '2026-10-04 08:00+07', null, 'Balai Warga', 'bem'),
+  -- Pukul 00.30 WIB (tanggal UTC sehari lebih awal).
+  ('11000000-0000-4000-8000-000000000002', '[CONTOH] Renungan Malam',
+   '2026-10-12 00:30+07', null, 'Aula Kampus', 'bem'),
+  -- Lintas hari.
+  ('11000000-0000-4000-8000-000000000003', '[CONTOH] Latihan Kepemimpinan',
+   '2026-10-20 08:00+07', '2026-10-22 16:00+07', 'Wisma Pelatihan', 'ukm-ldkigi'),
+  ('11000000-0000-4000-8000-000000000004', '[CONTOH] Rapat Koordinasi BEM dan Prodi',
+   '2026-10-28 15:00+07', '2026-10-28 17:00+07', 'Ruang Rapat', 'bem'),
+  -- Mendatang, untuk beranda.
+  ('11000000-0000-4000-8000-000000000005', '[CONTOH] Workshop Penulisan Proposal',
+   '2027-01-18 13:30+07', '2027-01-18 16:00+07', 'Ruang Kelas 2', 'hima-keperawatan'),
+  ('11000000-0000-4000-8000-000000000006', '[CONTOH] Pelantikan Pengurus Ormawa',
+   '2027-02-08 09:00+07', null, 'Aula Kampus', 'bem')
+) as v (id, judul, mulai, selesai, lokasi, kode)
+join public.ormawa o on o.kode = v.kode
 on conflict (id) do nothing;
 
 insert into public.works (id, title, author_name, author_email, category, description, status, reviewed_at)

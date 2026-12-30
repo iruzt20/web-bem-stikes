@@ -38,3 +38,4 @@ Scanning source files alone is not enough: contrast and layout rules need the re
 
 | Date | Page | Critique score | Failed items | Exceptions and reason | User decision |
 |---|---|---|---|---|---|
+| 2026-12-31 | `/kegiatan` (T3.1.1, limited gate D19) | Not run (D19) | None of G2, G3, G4, G7, G9 | G7: accepted exception, because the schema change, the RLS change, and the removed management controls are the approved scope of T3.1.1; auth and API files are unchanged | Accepted |

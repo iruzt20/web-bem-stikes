@@ -78,7 +78,7 @@ The works, aspirations, gallery, document library, admin review, and email notif
 3. Copy `.env.example` to `.env.local` and set the Supabase URL, anon key, service-role key, Resend API key, and a sender address on a verified Resend domain. Keep the service-role key and Resend key server-only; never add a `NEXT_PUBLIC_` prefix to them.
 4. Restart the development server. Public submissions are held for admin review; only approved works and aspirations are public. A rejected or approved work sends a status email through Resend.
 
-Without these environment values and the SQL setup, backend-backed submissions, admin review, document uploads, and gallery posts remain unavailable. Calendar entries keep a local browser-storage fallback for demo use; with Supabase configured they are shared through `calendar_events`.
+Without these environment values and the SQL setup, backend-backed submissions, admin review, document uploads, and gallery posts remain unavailable. Without them the calendar shows a load error; with Supabase configured, entries come from `calendar_events`.
 
 ## Learn More
 

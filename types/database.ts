@@ -56,37 +56,51 @@ export type Database = {
       }
       calendar_events: {
         Row: {
-          category: string
           created_at: string
-          created_by: string | null
-          description: string
-          event_date: string
-          event_time: string
+          deskripsi: string
+          dibuat_oleh: string | null
+          event_end: string | null
+          event_start: string
           id: string
-          title: string
+          judul: string
+          lokasi: string
+          penyelenggara_id: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
-          category: string
           created_at?: string
-          created_by?: string | null
-          description?: string
-          event_date: string
-          event_time: string
-          id: string
-          title: string
+          deskripsi?: string
+          dibuat_oleh?: string | null
+          event_end?: string | null
+          event_start: string
+          id?: string
+          judul: string
+          lokasi: string
+          penyelenggara_id: string
+          updated_at?: string
         }
         Update: {
-          category?: string
           created_at?: string
-          created_by?: string | null
-          description?: string
-          event_date?: string
-          event_time?: string
+          deskripsi?: string
+          dibuat_oleh?: string | null
+          event_end?: string | null
+          event_start?: string
           id?: string
-          title?: string
+          judul?: string
+          lokasi?: string
+          penyelenggara_id?: string
+          updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "calendar_events_penyelenggara_id_fkey"
+            columns: ["penyelenggara_id"]
+            isOneToOne: false
+            referencedRelation: "ormawa"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       categories: {
         Row: {

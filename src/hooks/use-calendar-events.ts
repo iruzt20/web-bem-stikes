@@ -1,51 +1,40 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  getCalendarEventsSnapshot,
-  saveCalendarEvents,
-  type KalenderEvent,
-} from "@/lib/calendar-events";
+import type { KalenderEvent } from "@/lib/calendar-events";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { rentangWaktu, tanggalWib } from "@/lib/waktu";
+
+const LOAD_ERROR = "Agenda tidak dapat dimuat. Coba muat ulang halaman.";
 
 interface CalendarEventRow {
   id: string;
-  event_date: string;
-  title: string;
-  category: string;
-  event_time: string;
-  description: string;
+  judul: string;
+  deskripsi: string;
+  event_start: string;
+  event_end: string | null;
+  lokasi: string;
+  ormawa: { nama: string } | null;
 }
 
 function fromRow(row: CalendarEventRow): KalenderEvent {
   return {
     id: row.id,
-    date: row.event_date,
-    title: row.title,
-    kategori: row.category,
-    waktu: row.event_time,
-    deskripsi: row.description,
+    date: tanggalWib(row.event_start),
+    title: row.judul,
+    kategori: row.ormawa?.nama ?? "",
+    waktu: rentangWaktu(row.event_start, row.event_end),
+    lokasi: row.lokasi,
+    deskripsi: row.deskripsi,
   };
 }
 
-function toRow(event: KalenderEvent): CalendarEventRow {
-  return {
-    id: event.id,
-    event_date: event.date,
-    title: event.title,
-    category: event.kategori,
-    event_time: event.waktu,
-    description: event.deskripsi,
-  };
-}
-
+/** Read-only list of calendar events, ordered by start time. */
 export function useCalendarEvents() {
   const supabase = getSupabaseBrowserClient();
-  const [events, setEvents] = useState<KalenderEvent[]>(() =>
-    getCalendarEventsSnapshot(),
-  );
+  const [events, setEvents] = useState<KalenderEvent[]>([]);
   const [loading, setLoading] = useState(Boolean(supabase));
-  const [error, setError] = useState("");
+  const [error, setError] = useState(supabase ? "" : LOAD_ERROR);
 
   useEffect(() => {
     if (!supabase) return;
@@ -54,16 +43,15 @@ export function useCalendarEvents() {
     const loadEvents = async () => {
       const { data, error: queryError } = await supabase
         .from("calendar_events")
-        .select("id,event_date,title,category,event_time,description")
-        .order("event_date", { ascending: true });
+        // dibuat_oleh is not readable, so the columns are listed.
+        .select("id,judul,deskripsi,event_start,event_end,lokasi,ormawa(nama)")
+        .order("event_start", { ascending: true });
       if (!active) return;
 
       if (queryError) {
-        setError(
-          "Kalender bersama belum tersedia. Pastikan schema Supabase terbaru sudah dijalankan.",
-        );
+        setError(LOAD_ERROR);
       } else {
-        setEvents((data || []).map((row) => fromRow(row as CalendarEventRow)));
+        setEvents((data as unknown as CalendarEventRow[]).map(fromRow));
       }
       setLoading(false);
     };
@@ -74,62 +62,5 @@ export function useCalendarEvents() {
     };
   }, [supabase]);
 
-  const saveEvent = async (event: KalenderEvent) => {
-    if (!supabase) {
-      const nextEvents = [
-        ...events.filter((item) => item.id !== event.id),
-        event,
-      ].sort((first, second) => first.date.localeCompare(second.date));
-      saveCalendarEvents(nextEvents);
-      setEvents(nextEvents);
-      return { error: "" };
-    }
-
-    const { data, error: saveError } = await supabase
-      .from("calendar_events")
-      .upsert(toRow(event), { onConflict: "id" })
-      .select("id,event_date,title,category,event_time,description")
-      .single();
-    if (saveError)
-      return {
-        error: "Agenda gagal disimpan. Pastikan Anda masuk sebagai admin BEM.",
-      };
-
-    const savedEvent = fromRow(data as CalendarEventRow);
-    setEvents((current) =>
-      [...current.filter((item) => item.id !== savedEvent.id), savedEvent].sort(
-        (first, second) => first.date.localeCompare(second.date),
-      ),
-    );
-    return { error: "" };
-  };
-
-  const deleteEvent = async (id: string) => {
-    if (!supabase) {
-      const nextEvents = events.filter((event) => event.id !== id);
-      saveCalendarEvents(nextEvents);
-      setEvents(nextEvents);
-      return { error: "" };
-    }
-
-    const { error: deleteError } = await supabase
-      .from("calendar_events")
-      .delete()
-      .eq("id", id);
-    if (deleteError)
-      return {
-        error: "Agenda gagal dihapus. Pastikan Anda masuk sebagai admin BEM.",
-      };
-    setEvents((current) => current.filter((event) => event.id !== id));
-    return { error: "" };
-  };
-
-  return {
-    events,
-    loading,
-    error,
-    configured: Boolean(supabase),
-    saveEvent,
-    deleteEvent,
-  };
+  return { events, loading, error };
 }
