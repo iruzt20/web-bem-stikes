@@ -113,6 +113,18 @@
   - The CLI asked for consent in agent mode; the approved push was run with `--yes`.
 - Needs human review: yes
 
+## Security fix before T3.1.2 — mock consultation login removed (2026-12-31)
+- Result: `/konsultasi` now shows a notice only; its fake login, hardcoded accounts, and sample data are gone. The archived gallery page is **not yet cleaned**.
+- Files: `app/konsultasi/page.tsx`, `docs/design/DESIGN_REVIEW.md`, `docs/PROGRESS.md`
+- The old consultation UI can be viewed in commit `68ee888` for T3.4.3 (`git show 68ee888:app/konsultasi/page.tsx`). It contains the old credentials; do not copy them.
+- Gates: lint ok (0 errors, 4 baseline warnings), tsc ok, build ok, `test:unit` 30/30; `/konsultasi` checked at 360, 768, and 1280 px; limited gate (G2, G3, G7, G9) recorded in `docs/design/DESIGN_REVIEW.md`.
+- Commit: `fix(security): hapus login tiruan di halaman konsultasi`
+- Issues / decisions:
+  - `arsip/halaman-disembunyikan/galeri/page.tsx` still holds hardcoded credentials. The human will remove the file (`.claude/settings.json` denies Read and Edit on `arsip/`). Its old layout can be viewed in commit `68ee888`, which also contains the credentials.
+  - `components/konsultasi/FileReviewViewer.tsx` is no longer imported; it is kept for T3.4.5.
+  - The credentials remain in git history.
+- Needs human review: yes
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.
@@ -135,4 +147,4 @@
 - `/api/me` is called twice on the home page (header and page); use one shared provider if it matters.
 - The T2.6 proxy redirect was tested locally, not yet on the Vercel Preview.
 - The first `npm run dev` in the T2.7 session did not respond for over 5 minutes and later returned 404 on `/api/*`; a restart fixed it, the production build is correct, and Next warned about a slow filesystem on this drive. Watch whether it repeats.
-- `app/konsultasi/page.tsx` (public mock page) and `arsip/halaman-disembunyikan/galeri/page.tsx` contain hardcoded accounts or passwords. The repo is public: treat them as leaked and do not reuse them. Removing the mock login before T3.4.3 is recommended.
+- `arsip/halaman-disembunyikan/galeri/page.tsx` contains hardcoded credentials, and git history holds those of the old `/konsultasi` and `/kegiatan` pages. The repo is public: treat them as leaked and do not reuse them.
