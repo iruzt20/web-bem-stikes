@@ -125,6 +125,18 @@
   - The credentials remain in git history.
 - Needs human review: yes
 
+## T3.1.2a — Calendar API, validators, and tests (2026-12-31)
+- Result: `POST /api/kegiatan` and `PATCH`/`DELETE /api/kegiatan/[id]` exist; no page or menu uses them yet.
+- Files: `app/api/kegiatan/{route.ts,[id]/route.ts}`, `lib/kegiatan/{input,bulan}.ts`, `lib/api/responses.ts`, `package.json` (script `test:api`), `tests/api/{kegiatan.test,target}.mjs`, `tests/unit/{kegiatan-input,api-target}.test.mjs`, `supabase/tests/bersihkan_data_uji.sql`, documents (`SYSTEM_DESIGN`, `PHASE4_PLAN`, `AGENT`, `UJI_RLS`, `DESIGN.md`, `design/{DESIGN_DECISIONS,DESIGN_REVIEW}`, `design/specs/kegiatan.md`)
+- Gates: lint ok (0 errors, 4 baseline warnings), tsc ok, build ok, `test:unit` 40/40, `test:api` 10/10 against `next start` on localhost, `test:rls` 20 passed, R-02 skipped (opt-in). No `[UJI]` rows and no inactive ormawa remain. No migration.
+- Commit: `feat(api): API kegiatan dengan validasi dan uji (T3.1.2a)` (approved by the human, with the five review notes)
+- Issues / decisions:
+  - K1: the PRD is followed (agenda list, no month grid). K2: overlap month query. K6: `test:api`. K7: one commit per step.
+  - The month filter is in `lib/kegiatan/bulan.ts` and tested; the page that uses it comes in step c.
+  - "Public pages show changes on the next load" is not yet proven: the handlers call `revalidatePath`, the server-rendered pages come in step c.
+  - The active-organizer rule is in the API only; a BEM account calling Supabase directly can still pick an inactive ormawa.
+- Needs human review: yes
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.

@@ -29,7 +29,7 @@ Run `/impeccable audit` once across all pages before UAT.
 Detector on the running page, through the installed launcher (not `npx`; on Windows outside Git Bash use `impeccable.cmd`):
 
 ```bash
-.claude/skills/impeccable/scripts/impeccable detect http://localhost:3000/karya
+.claude/skills/impeccable/scripts/impeccable detect http://localhost:3000/kegiatan
 ```
 
 Scanning source files alone is not enough: contrast and layout rules need the rendered page.

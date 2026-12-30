@@ -113,3 +113,7 @@ Column **Side**: "uji" = run by `npm run test:rls`; "SQL" = run by a human in th
 - Cases are written together with the feature they test (in the same task), not afterward.
 - A failing case is not deleted or loosened to make it pass. Fix the policy or function, not the test, unless the test is wrong and the reason is recorded in `docs/PROGRESS.md`.
 - A leak finding blocks that task until it is fixed and the whole suite is re-run.
+
+## HTTP tests of the endpoints (`npm run test:api`)
+
+`tests/api/` calls the Route Handlers of a running server with the same test accounts (`API_TEST_URL`, default `http://localhost:3000`). It refuses to run unless the server is on localhost and the Supabase project is the testing project. It writes `[UJI] API` rows and removes them; one case deactivates the ormawa `ukk-resimenmahasiswa` and restores it. Cases A-01 to A-10 cover AC-05 and AC-06 at the API: guest and wrong roles, foreign origin, invalid input, partial time changes, inactive organizer, unknown id, database error mapping, and the month filter.

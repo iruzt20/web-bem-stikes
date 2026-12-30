@@ -237,9 +237,9 @@ The role check in the proxy only redirects the display: guests on `/admin` and `
 | `POST` and `PATCH /api/admin/kategori` | Super Admin | Direct write (RLS) |
 | `GET /api/health` | Anyone | Reads one public row to keep the Supabase project active |
 
-**Response format.** Success returns JSON data; failure returns `{ "error": { "code": "...", "message": "..." } }` with an Indonesian message and the matching HTTP status (401 not logged in, 403 no right, 409 status conflict, 422 bad input).
+**Response format.** Success returns JSON data; failure returns `{ "error": { "code": "...", "message": "..." } }` with an Indonesian message and the matching HTTP status (401 not logged in, 403 no right, 404 no such row, 409 status conflict, 422 bad input). A 422 that concerns one input also names it in `error.field`. Database constraint errors are mapped to 422 in one place (`lib/api/responses.ts`); the database text is never returned.
 
-**Validation.** Every endpoint validates the body with a schema (proposal: the `zod` library; ask first before adding a dependency) and ignores unknown fields.
+**Validation.** Every endpoint validates the body and ignores unknown fields. Validators are hand written (no `zod`; adding a dependency needs approval).
 
 ## Security and privacy
 
@@ -293,8 +293,9 @@ Approach B was approved (9 Dec 2026). The seven `schema.sql` findings that contr
 The columns `event_date` (date) and `event_time` (free text) are replaced by two `timestamptz` columns: `event_start` (required) and `event_end` (may be empty). `timestamptz` was chosen because it stores absolute time; a `timestamp` without a zone is prone to shifting. Display is always in WIB (`Asia/Jakarta`). Constraint: `event_end` is empty or not earlier than `event_start`. Extra columns `lokasi` and `penyelenggara_id` as in table `events` above. In code, this table is named `calendar_events`; migrations use that name, so `events` in this document is the same as `calendar_events`.
 
 - **Old data.** Values like `08:00 - Selesai` become an empty `event_end`; `13:30 WIB` becomes an `event_start` at 13:30. The old table contains trial data, so it is rebuilt without conversion.
-- **Impact on code.** `lib/calendar-events.ts`, `use-calendar-events.ts`, and `CalendarView.tsx` group events by date from `event_date`. One adapter function derives the date in the Asia/Jakarta zone. Do not use `toISOString().slice(0,10)`: that is the UTC date, so an event at 00:00 to 06:59 WIB would show one day early. The month query uses the range `event_start >= start of month WIB` and `< start of next month`.
-- **Form.** The start time is required, so there are no accidental events at 00:00.
+- **Impact on code.** `lib/calendar-events.ts`, `use-calendar-events.ts`, and `CalendarView.tsx` group events by date from `event_date`. One adapter function derives the date in the Asia/Jakarta zone. Do not use `toISOString().slice(0,10)`: that is the UTC date, so an event at 00:00 to 06:59 WIB would show one day early. An event belongs to every month it touches. The month query selects `event_start < start of next month` and (`event_start >= start of month` or `event_end > start of month`), with WIB boundaries, so an event that ends exactly at midnight on the first day does not belong to that month.
+- **Form.** The start time is required, so there are no accidental events at 00:00. Date and time fields are always read as WIB (`+07:00`), whatever the device time zone. An end time without a date is on the start date; an end date without a time is rejected.
+- **Endpoints.** `/api/kegiatan` takes ISO 8601 times with an offset. A new event needs an active organizer; an edit may keep the current organizer even when it is inactive. A `PATCH` with one of the two times is checked against the stored one. The organizer rule is applied by the API only; RLS and constraints remain the database's guarantee.
 - **Mitigation.** If the adapter is hard on the old UI, provide a read-only view that derives `event_date` with `(event_start at time zone 'Asia/Jakarta')::date`, then remove that view after the UI is moved. If a date shows one day back, check the zone in the adapter.
 - **Test gate.** Three cases display correctly on the calendar: an event without `event_end`, an event spanning days, and an event at 00:30 WIB.
 

@@ -31,7 +31,7 @@ Before UI code, AGENT provides: layout and hierarchy at 360px and 1280px, compon
 
 ## Decision log
 
-D01 to D15 approved by the user on 2026-12-26. D16 to D18, and the revisions of D04, D06, D14, and D15, approved on 2026-12-29. D19 approved on 2026-12-31.
+D01 to D15 approved by the user on 2026-12-26. D16 to D18, and the revisions of D04, D06, D14, and D15, approved on 2026-12-29. D19, D20, D21, and the move of the pilot (D15) approved on 2026-12-31.
 
 | ID | Decision | Reason |
 |---|---|---|
@@ -49,11 +49,13 @@ D01 to D15 approved by the user on 2026-12-26. D16 to D18, and the revisions of 
 | D12 | Reuse components; add Shadcn/UI only when needed; no folder restructuring | Limits scope |
 | D13 | The review gate is strict but applies per UI page; backend work is not blocked | Keeps Phase 4 moving |
 | D14 | Impeccable 4.13.22 is installed locally and ignored by git; automatic hook and telemetry are off. Install: `npx impeccable install --providers=claude --scope=project --no-hooks` | The hook runs on every edit; telemetry is not needed |
-| D15 | The pilot is `/karya` and `/karya/baru`, done inside T3.2.3 | Public, visual, and includes a form |
+| D15 | The pilot is `/kegiatan`, done inside T3.1.2 | It is rebuilt first in Stage 3, is public, and already has data and states |
 | D16 | Consultation labels: Diajukan, Direview, Disetujui, Ditolak (with "Perlu perbaikan" and the remaining resubmissions); styles in `DESIGN.md` | No Indonesian labels were defined |
 | D17 | Every Stage 3 task with UI includes the page specification and review gate. The landing page redesign is part of T3.5.1 | Design work needs a place in the task plan |
 | D18 | Neutrals come from the PRD navy and slate range; `canvas` and `border` are supporting tints that the PRD does not specify | Control borders must reach 3:1 on `canvas` |
 | D19 | T3.1.1 uses a limited review gate (G2, G3, G4, G7, G9); the full gate applies in T3.1.2 | `/kegiatan` is rebuilt in T3.1.2 |
+| D20 | `/kegiatan` is an agenda list per month, not a month grid; page specifications in `docs/design/specs/kegiatan.md` | The PRD asks for a list view and defers the monthly grid |
+| D21 | Header and footer are rebuilt with the pilot (T3.1.2c); their specification is approved in T3.1.2b; the logo stays a placeholder | A new page inside the old frame would look mixed |
 
 ## Superseded
 

@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test:rls": "node --test \"tests/rls/*.test.mjs\"",
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
+    "test:api": "node --test \"tests/api/*.test.mjs\"",
     "gen:types": "npx supabase gen types --schema public --remote=hjevzpnifguewwqdupzt > types/database.ts"
   },
   "dependencies": {
