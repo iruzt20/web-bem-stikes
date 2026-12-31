@@ -246,4 +246,4 @@ T3.1.2 (steps a, b, c, c-auth, c-grid, d, e) is closed. The evidence comes from 
 - Auth delay (T3.1.2c): a signed-in visitor gets no page for 40 s or more when Supabase Auth does not answer and no signing key is cached, or the access token has expired. `proxy.ts` and `requireRole` call `getClaims()` without a time limit. Task T3.1.2c-auth, before T3.1.2d. Done in T3.1.2c-auth.
 - Follow-up of T3.1.2c-auth: check how `getClaims()` and the session cookies behave when Auth answers 500 or 429 during a token refresh (only 503 and no answer were tested).
 - Supabase Auth sign-in was blocked for about 40 minutes by Cloudflare (429, error 1015) after many test runs in one day; space out the test suites.
-- Open question: May the Super Admin change aspiration status and respond? Owner decision pending; default is no.
+- Closed (2027-01-01): may the Super Admin change aspiration status and respond? Yes, as BEM Officers do; sender identity stays unreadable to everyone except the sender. Answer of the product owner (Wakil Ketua BEM), reported by the user; PRD change 16. This replaces the aspiration sentence in "Super Admin rights aligned in design and test documents".

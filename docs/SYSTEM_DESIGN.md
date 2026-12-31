@@ -125,7 +125,7 @@ Login uses Supabase Auth email and password; access rights are determined by the
 | --- | --- | --- | --- | --- | --- |
 | `events` | S | S | S | S, I, U, D | S, I, U, D |
 | `works` | S (disetujui) | S (disetujui + own), I (status menunggu), U and D own while menunggu or ditolak | same as Student | S all; decision through RPC | same as BEM |
-| `aspirations` | - | S own; submit through RPC | same as Student | S all, U status and response | S all |
+| `aspirations` | - | S own; submit through RPC | same as Student | S all, U status and response | same as BEM |
 | `aspiration_senders` | - | S own row | S own row | - | - |
 | `consultations` | - | - | S own ormawa's; write through RPC | S all; write through RPC | S all; review and decide through RPC (same reviewer rights as BEM); release reviewer through RPC |
 | `consultation_events` | - | - | S own ormawa's | S all | S all |
@@ -212,7 +212,7 @@ Pages read data directly in Server Components, while all changes go through `/ap
 | `/bem` | Queue with counters: Submitted consultations, Waiting works, Received aspirations | BEM Officer, Super Admin |
 | `/bem/kegiatan` | Manage events | BEM Officer, Super Admin |
 | `/bem/karya` | Review works | BEM Officer, Super Admin |
-| `/bem/aspirasi` | Handle aspirations | BEM Officer |
+| `/bem/aspirasi` | Handle aspirations | BEM Officer, Super Admin |
 | `/admin/pengguna`, `/admin/kategori` | Account roles and ormawa; categories | Super Admin |
 
 The role check in the proxy only redirects the display: guests on `/admin` and `/bem` go to `/masuk`, wrong roles on `/bem` go to the home page, and wrong roles on `/admin` see a "tidak berwenang" message on the page. Pages and Route Handlers share `requireRole()`; real security stays in RLS and database functions.
@@ -226,7 +226,7 @@ The role check in the proxy only redirects the display: guests on `/admin` and `
 | `PATCH` and `DELETE /api/karya/[id]` | Owner | Direct write (RLS); editing a Rejected work returns the status to menunggu |
 | `POST /api/karya/[id]/review` | BEM Officer, Super Admin | RPC `review_karya` |
 | `POST /api/aspirasi` | Login | RPC `kirim_aspirasi` |
-| `PATCH /api/aspirasi/[id]` | BEM Officer | Direct write (RLS): status and response |
+| `PATCH /api/aspirasi/[id]` | BEM Officer, Super Admin | Direct write (RLS): status and response |
 | `POST /api/konsultasi` (multipart) | Ormawa Officer | Upload + RPC `ajukan_konsultasi` |
 | `POST /api/konsultasi/[id]/review` | BEM Officer, Super Admin | RPC `mulai_review` |
 | `POST /api/konsultasi/[id]/keputusan` (multipart when Rejected) | Item reviewer | Upload + RPC `putuskan_konsultasi` |
@@ -451,7 +451,3 @@ Still unanswered: whether email from `@utb-univ.ac.id` actually reaches the inbo
 - The auth email domain is flexible. The list of domains allowed to register is stored as data in `signup_email_domains` and includes the campus domain, `@utb-univ.ac.id` (testing), and `@gmail.com` for new students who do not yet have a campus email. An email domain no longer proves campus membership; officer roles are still assigned manually by the Super Admin.
 - Sender email domain: none yet (assumed not to exist). Verification email delivery test: lands in the spam folder.
 - Impact: an `@gmail.com` account can be created by anyone, so email confirmation, the limit of 5 submissions per 24 hours, and CAPTCHA at sign-up (available in Supabase) become the main mitigations against abuse.
-
-## Open questions
-
-- May the Super Admin change aspiration status and respond? Owner decision pending; default is no. Until then only BEM Officers change status and respond (PRD). The Super Admin never reads sender identity.

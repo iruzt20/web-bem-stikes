@@ -78,7 +78,7 @@ Column **Side**: "uji" = run by `npm run test:rls`; "SQL" = run by a human in th
 | R-35 | student A and B | read `aspirations` | each sees only their own; B does not see A's | AC-14 | uji |
 | R-36 | guest | read `aspirations` | 0 rows | AC-14 | uji |
 | R-37 | (schema) | inspect `aspirations` columns | no sender column, and `aspiration_senders` has no time column | AC-12 | SQL |
-| R-38 | super admin | change the status of an aspiration | rejected (pending owner decision) | AC-13 | uji |
+| R-38 | super admin | change the status of an aspiration and write a response | succeeds | AC-13 | uji |
 
 ### Consultations (Stage 3.4)
 

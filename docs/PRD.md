@@ -20,7 +20,8 @@ Status: PRD v1.0 approved 21 Dec 2026, plus the changes below. If a PRD section 
 | 12 | Schedule | The 48-hour limit no longer binds. Work proceeds in stages with test gates. Public release waits for UAT by 2 BEM Officers and 2 Ormawa Officers against AC-01 through AC-27. | "48 hours" |
 | 13 | PRD status | PRD v1.0 was approved by the product owner on 21 Dec 2026. | "Awaiting approval" |
 | 14 | Month grid | `/kegiatan` shows a month grid together with the agenda list. Approved by the product owner (Wakil Ketua BEM) on 31 Dec 2026. | "Monthly grid calendar view" under "Deferred from the MVP" |
-| 15 | Super Admin rights | The Super Admin has all BEM Officer rights for the calendar, works, and consultations. The Super Admin still cannot read the identity of an aspiration sender; the aspiration rules are unchanged. Approved by the product owner (Wakil Ketua BEM) on 1 Jan 2027. | "Only BEM Officers" in the calendar, works, and consultation rules, including AC-05 and AC-10 |
+| 15 | Super Admin rights | The Super Admin has all BEM Officer rights for the calendar, works, and consultations. The Super Admin still cannot read the identity of an aspiration sender; aspiration handling is covered by change 16. Approved by the product owner (Wakil Ketua BEM) on 1 Jan 2027. | "Only BEM Officers" in the calendar, works, and consultation rules, including AC-05 and AC-10 |
+| 16 | Super Admin and aspirations | The Super Admin may change the status of aspirations and respond to them, as BEM Officers do. The sender identity rule is unchanged: nobody except the sender can read it, the Super Admin included. Answer of the product owner (Wakil Ketua BEM), reported on 1 Jan 2027. | "Only BEM Officers" in the aspiration rules, AC-13, and the Super Admin row in "Actors and access rights" |
 
 Roles in the database use the text values `mahasiswa`, `pengurus_ormawa`, `pengurus_bem`, `super_admin`. Statuses use lowercase values: work `menunggu`, `disetujui`, `ditolak`; aspiration `diterima`, `diproses`, `selesai`, `spam`, `ditolak`; consultation `submitted`, `review`, `approved`, `rejected`.
 
@@ -54,7 +55,7 @@ There are five actors; all logged-in accounts use a campus email, and only the S
 | Student | Yes | Submit aspirations, upload works, see the status of their own works and aspirations |
 | Ormawa Officer | Yes | All Student rights, plus submit and revise consultations of their ormawa |
 | BEM Officer | Yes | Manage the calendar; review works and consultations; respond to aspirations without seeing the sender's identity |
-| Super Admin | Yes | All BEM Officer rights for the calendar, works, and consultations: manage the calendar, review works and consultations. Also set an account's role and ormawa name, release consultation reviewers, manage categories |
+| Super Admin | Yes | All BEM Officer rights for the calendar, works, consultations, and aspirations: manage the calendar, review works and consultations, respond to aspirations without seeing the sender's identity. Also set an account's role and ormawa name, release consultation reviewers, manage categories |
 
 **Account rules**
 
@@ -122,7 +123,7 @@ Six modules: authentication, home page, calendar, works, aspirations, and consul
 
 - A logged-in account submits an aspiration as free text without a category.
 - The sender's identity is stored separately and cannot be read by BEM Officers; officers see only the aspiration content.
-- BEM Officers change the status (Received, In progress, Done, Spam, Rejected) and write a response.
+- BEM Officers and the Super Admin change the status (Received, In progress, Done, Spam, Rejected) and write a response.
 - The sender sees the status and response only on the **My Aspirations** page. Aspirations are never published.
 
 ### Organization consultations
@@ -156,7 +157,7 @@ Each feature is considered done when the following criteria pass testing; these 
 | AC-10 | Works | Only BEM Officers and the Super Admin can approve or reject works. |
 | AC-11 | Aspirations | Only logged-in accounts can submit aspirations. |
 | AC-12 | Aspirations | BEM Officer accounts cannot read the sender's identity, either through the UI or by querying the database directly. |
-| AC-13 | Aspirations | BEM Officers can change the status and write a response. |
+| AC-13 | Aspirations | BEM Officers and the Super Admin can change the status and write a response. |
 | AC-14 | Aspirations | The sender sees the status and response only for their own aspiration in My Aspirations; no aspiration appears publicly. |
 | AC-15 | Consultations | An ordinary Student cannot open the consultation pages or API. |
 | AC-16 | Consultations | An Ormawa Officer can submit with a category and one PDF or DOCX file up to 3 MB; initial status Submitted. |
