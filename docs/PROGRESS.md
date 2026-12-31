@@ -216,6 +216,10 @@ T3.1.2 (steps a, b, c, c-auth, c-grid, d, e) is closed. The evidence comes from 
 - **Other T3.1.2 gate items:** the three calendar cases (no `event_end`, spanning days, 00:30 WIB) are covered by `tests/unit/{waktu,kegiatan-agenda,kisi}.test.mjs` (in `test:unit` 71/71, 2027-01-01, `768c3e0`).
 - **Still open, outside these criteria:** UAT by BEM and ormawa officers, including the real Windows high contrast theme; no check on a Vercel deployment since the upgrade; one `[CONTOH]` event is missing from the testing project (`supabase/seed.sql` restores it).
 
+## Super Admin rights aligned in design and test documents (2027-01-01)
+- `SYSTEM_DESIGN.md` and `UJI_RLS.md` now follow PRD change 15. Aspirations follow the approved PRD: only BEM Officers change status and respond.
+- Documents only; no test was run. The new Super Admin cases are written together with their features (stages 3.2 to 3.4); R-13 is already covered.
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.
@@ -242,3 +246,4 @@ T3.1.2 (steps a, b, c, c-auth, c-grid, d, e) is closed. The evidence comes from 
 - Auth delay (T3.1.2c): a signed-in visitor gets no page for 40 s or more when Supabase Auth does not answer and no signing key is cached, or the access token has expired. `proxy.ts` and `requireRole` call `getClaims()` without a time limit. Task T3.1.2c-auth, before T3.1.2d. Done in T3.1.2c-auth.
 - Follow-up of T3.1.2c-auth: check how `getClaims()` and the session cookies behave when Auth answers 500 or 429 during a token refresh (only 503 and no answer were tested).
 - Supabase Auth sign-in was blocked for about 40 minutes by Cloudflare (429, error 1015) after many test runs in one day; space out the test suites.
+- Open question: May the Super Admin change aspiration status and respond? Owner decision pending; default is no.

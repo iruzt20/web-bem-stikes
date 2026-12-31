@@ -48,7 +48,7 @@ Column **Side**: "uji" = run by `npm run test:rls`; "SQL" = run by a human in th
 | R-10 | guest | read `calendar_events` | succeeds | AC-04 | uji |
 | R-11 | guest | add an event | rejected | AC-05 | uji |
 | R-12 | student A, ormawa officer A | add, change, delete an event | rejected | AC-05 | uji |
-| R-13 | BEM officer 1 | add, change, delete an event | succeeds | AC-05 | uji |
+| R-13 | BEM officer 1, super admin | add, change, delete an event | succeeds for both (the running test in `tests/rls/kegiatan.test.mjs` already covers the super admin) | AC-05 | uji |
 | R-14 | BEM officer 1 | `event_end` earlier than `event_start`; empty title | rejected by constraint | AC-06 | uji |
 
 ### Works / Karya (Stage 3.2)
@@ -62,7 +62,7 @@ Column **Side**: "uji" = run by `npm run test:rls`; "SQL" = run by a human in th
 | R-24 | student A | read `works` | approved ones, plus own | AC-09 | uji |
 | R-25 | student A | change `status` of own work | rejected | AC-10 | uji |
 | R-26 | student A | change and delete own work | succeeds while `menunggu` or `ditolak`; rejected when `disetujui` | AC-09 | uji |
-| R-27 | student A, ormawa officer A, BEM officer 1 | `review_karya` | rejected for the first two; succeeds for the BEM officer; rejecting without a reason is rejected | AC-10 | uji |
+| R-27 | student A, ormawa officer A, BEM officer 1, super admin | `review_karya` | rejected for the first two; succeeds for the BEM officer and the super admin; rejecting without a reason is rejected | AC-10 | uji |
 | R-28 | student A | upload to bucket `karya` | own path succeeds; B's path rejected; `.exe`, `.svg`, WebP, and files over 2 MB rejected | AC-07 | uji |
 | R-29 | guest | read files in bucket `karya` | rejected; a `menunggu` work is unreachable through any URL | AC-09 | uji |
 
@@ -78,6 +78,7 @@ Column **Side**: "uji" = run by `npm run test:rls`; "SQL" = run by a human in th
 | R-35 | student A and B | read `aspirations` | each sees only their own; B does not see A's | AC-14 | uji |
 | R-36 | guest | read `aspirations` | 0 rows | AC-14 | uji |
 | R-37 | (schema) | inspect `aspirations` columns | no sender column, and `aspiration_senders` has no time column | AC-12 | SQL |
+| R-38 | super admin | change the status of an aspiration | rejected (pending owner decision) | AC-13 | uji |
 
 ### Consultations (Stage 3.4)
 
@@ -86,13 +87,13 @@ Column **Side**: "uji" = run by `npm run test:rls`; "SQL" = run by a human in th
 | R-40 | student A | read `consultations`, `consultation_events`; call consultation RPCs | 0 rows; RPCs rejected | AC-15 | uji |
 | R-41 | ormawa officer A and B | read `consultations` | each sees only their own ormawa's | AC-24 | uji |
 | R-42 | ormawa officer A | `ajukan_konsultasi` | valid succeeds with status `submitted`; file under another ormawa's path, no file, or a non-consultation category rejected; 6th within 24 hours rejected | AC-16 | uji |
-| R-43 | BEM officer 1 and 2 | `mulai_review` concurrently (`Promise.all`) | exactly one succeeds; the other gets `sudah_diambil`; reviewer locked to the winner | AC-17 | uji |
-| R-44 | BEM officer 2 (not the reviewer), BEM officer 1 (the reviewer) | `putuskan_konsultasi` | BEM 2 rejected; `rejected` without a note or without a feedback PDF rejected; `approved` with neither succeeds | AC-18 | uji |
+| R-43 | BEM officer 1 and 2, super admin | `mulai_review`: the two BEM officers concurrently (`Promise.all`); the super admin on another `submitted` item | concurrent: exactly one succeeds; the other gets `sudah_diambil`; reviewer locked to the winner. The super admin succeeds and becomes the reviewer | AC-17 | uji |
+| R-44 | BEM officer 2 (not the reviewer), BEM officer 1 (the reviewer), super admin (the reviewer of another item) | `putuskan_konsultasi` | BEM 2 rejected; `rejected` without a note or without a feedback PDF rejected; `approved` with neither succeeds; the super admin succeeds on the item they review | AC-18 | uji |
 | R-45 | ormawa officer A, B | `resubmit_konsultasi` | 1st to 3rd succeed and return to `review` with the same reviewer; 4th rejected; on an item in `review` or `approved` rejected; by ormawa B rejected | AC-19 | uji |
 | R-46 | all roles | change an `approved` item (directly or through any RPC) | rejected | AC-20 | uji |
 | R-47 | all roles | add, change, delete `consultation_events` directly; read history | direct writes rejected; history contains all file versions, decisions, notes, times; old files are not overwritten | AC-21 | uji |
 | R-48 | super admin, BEM officer 1 | `lepas_reviewer` | super admin succeeds (status `submitted`, recorded in history); BEM officer rejected | AC-23 | uji |
-| R-49 | student A, ormawa officer B, ormawa officer A | read and write files in bucket `konsultasi` | first two rejected; owning ormawa succeeds via signed URL; changing and deleting files rejected for everyone | AC-21 | uji |
+| R-49 | student A, ormawa officer B, ormawa officer A, BEM officer 1 and super admin (each as the reviewer of an item) | read and write files in bucket `konsultasi` | first two rejected; owning ormawa succeeds via signed URL; each reviewer can upload a feedback PDF for their item; changing and deleting files rejected for everyone | AC-21 | uji |
 
 ### General
 
