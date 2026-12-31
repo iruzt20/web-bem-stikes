@@ -194,6 +194,14 @@
 - **Test data:** a test script deleted "[CONTOH] Workshop Penulisan Proposal" from the testing project by mistake; restore with `supabase/seed.sql` in the SQL Editor.
 - **Commit:** `feat(ui): halaman kelola kegiatan untuk BEM (T3.1.2d)` (reviewed and approved, including the access checks and `lib/auth/roles.ts`).
 
+## Security upgrade — Next.js 16.5.3 (2027-01-01)
+
+- **Done:** `next` and `eslint-config-next` 16.3.8 to 16.5.3 (exact); `npm audit fix` without `--force` for the transitive findings. `npm audit`: 12 findings to 0. `sharp` 0.35.5 to 0.35.6. No other direct dependency changed. No application code changed.
+- **Checks:** lint (0 errors, 4 known warnings), tsc, build, `test:unit` 71/71, `test:api` 10/10, `test:rls` 20 pass and 1 skipped, `test:auth` 7/7; 36 screenshots identical except the Turnstile widget; Back and selected-day checks on `/kegiatan` and unsaved-input checks on `/bem/kegiatan` pass.
+- **Not checked:** `next dev`, and a Vercel deployment.
+- **`AGENTS.md`:** from 16.5, `next dev` may rewrite its managed block on start. Do not commit such a change without asking the user.
+- **Commit:** `fix(deps): upgrade Next.js ke 16.5.3 dan tutup temuan npm audit` (approved).
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.
@@ -219,5 +227,4 @@
 - `arsip/halaman-disembunyikan/galeri/page.tsx` contains hardcoded credentials, and git history holds those of the old `/konsultasi` and `/kegiatan` pages. The repo is public: treat them as leaked and do not reuse them.
 - Auth delay (T3.1.2c): a signed-in visitor gets no page for 40 s or more when Supabase Auth does not answer and no signing key is cached, or the access token has expired. `proxy.ts` and `requireRole` call `getClaims()` without a time limit. Task T3.1.2c-auth, before T3.1.2d. Done in T3.1.2c-auth.
 - Follow-up of T3.1.2c-auth: check how `getClaims()` and the session cookies behave when Auth answers 500 or 429 during a token refresh (only 503 and no answer were tested).
-- `npm audit` (2026-12-31) reports `next` 16.3.8 as critical (fixed in a later 16.x) and high or critical findings in `cross-spawn`, `js-yaml`, and `zod`. Upgrade in its own task before any public release.
 - Supabase Auth sign-in was blocked for about 40 minutes by Cloudflare (429, error 1015) after many test runs in one day; space out the test suites.
