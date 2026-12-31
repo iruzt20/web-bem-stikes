@@ -202,6 +202,20 @@
 - **`AGENTS.md`:** from 16.5, `next dev` may rewrite its managed block on start. Do not commit such a change without asking the user.
 - **Commit:** `fix(deps): upgrade Next.js ke 16.5.3 dan tutup temuan npm audit` (approved).
 
+## T3.1.2 — closed with acceptance evidence (T3.1.2e, 2027-01-01)
+
+T3.1.2 (steps a, b, c, c-auth, c-grid, d, e) is closed. The evidence comes from earlier runs; no suite that signs in was repeated for this step. All runs used the testing project and a local production server, not Vercel.
+
+| AC | Criterion (PRD) | Evidence (check, date, commit) | Result |
+|---|---|---|---|
+| AC-04 | The public sees the list and detail of events without logging in | `test:rls` R-10, a guest reads events and the organizer name (2027-01-01, `768c3e0`). Browser, no session: `/kegiatan` for two months and a detail page at 360 and 1280px, and opening an item from the list (2027-01-01, `768c3e0`) | Passed |
+| AC-05 | Guests, students, and ormawa officers cannot add, change, or delete events, in the UI and the API; BEM officers can | API: `test:api` A-01 (guest 401), A-02 (student and ormawa officer 403), A-04 (BEM writes); database: `test:rls` R-11, R-12, R-13 (2027-01-01, `768c3e0`). UI: per-role check of `/bem/kegiatan`, guest and wrong roles redirected with no data and no menu item (2026-12-31, committed as `59efb95`) | Passed |
+| AC-05 | "**Only** BEM Officers can add, change, and delete events" | The Super Admin can also write, as the access matrix in `SYSTEM_DESIGN.md` says (`test:api` A-04, `test:rls` R-13). The PRD wording does not say so | Open: the product owner confirms, then the PRD wording is changed |
+| AC-06 | The form rejects an empty title, date, location, or organizer, and an end time before the start time | Browser: an empty form names the title, start date, location, and organizer and sends no request; an end before the start is refused (2026-12-31, committed as `59efb95`). Unit tests of the form check, `tests/unit/kelola.test.mjs`; `test:api` A-05 and A-06; `test:rls` R-14 (all 2027-01-01, `768c3e0`) | Passed |
+
+- **Other T3.1.2 gate items:** the three calendar cases (no `event_end`, spanning days, 00:30 WIB) are covered by `tests/unit/{waktu,kegiatan-agenda,kisi}.test.mjs` (in `test:unit` 71/71, 2027-01-01, `768c3e0`).
+- **Still open, outside these criteria:** UAT by BEM and ormawa officers, including the real Windows high contrast theme; no check on a Vercel deployment since the upgrade; one `[CONTOH]` event is missing from the testing project (`supabase/seed.sql` restores it).
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.
