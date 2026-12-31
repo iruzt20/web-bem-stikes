@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import type { NextRequest } from "next/server";
-import { databaseError, jsonData, jsonError } from "@/lib/api/responses";
+import { databaseError, jsonData, jsonDenied, jsonError } from "@/lib/api/responses";
 import { isSameOrigin } from "@/lib/api/same-origin";
 import { requireRole } from "@/lib/auth/require-role";
 import { BEM_ROLES } from "@/lib/auth/roles";
@@ -12,8 +12,7 @@ export async function POST(request: NextRequest) {
   if (!isSameOrigin(request.headers)) return jsonError("asal_tidak_valid");
 
   const access = await requireRole(BEM_ROLES);
-  if (access.status === "guest") return jsonError("belum_masuk");
-  if (access.status === "forbidden") return jsonError("tidak_berwenang");
+  if (access.status !== "ok") return jsonDenied(access.status);
 
   const input = parseNewEvent(await request.json().catch(() => null));
   if (!input.ok) return jsonError(input.code);

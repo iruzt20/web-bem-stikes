@@ -32,6 +32,20 @@ export function menuFor(role: Role | null) {
 
 const isUnder = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
 
+/** Request header that only proxy.ts may set; see lib/auth/require-role.ts. */
+export const AUTH_UNAVAILABLE_HEADER = "x-auth-unavailable";
+
+const UUID_PAGE = /^\/kegiatan\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Pages that never read the session, so proxy.ts does no session work for them:
+ * exactly /kegiatan and /kegiatan/[id]. The id must be a UUID, so a page added
+ * under /kegiatan later is not skipped by accident.
+ */
+export function isSessionFreePath(pathname: string): boolean {
+  return pathname === "/kegiatan" || UUID_PAGE.test(pathname);
+}
+
 /** Paths where proxy.ts redirects some visitors. */
 export function isGuardedPath(pathname: string): boolean {
   return isUnder(pathname, "/admin") || isUnder(pathname, "/bem");

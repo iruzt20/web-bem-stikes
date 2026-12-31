@@ -159,6 +159,18 @@
   - `/impeccable polish` and the full gate G1-G9 are done (results in `docs/design/DESIGN_REVIEW.md`); `test:unit` is now 48/48. Gate accepted; the visual design is judged later on the Preview.
 - Needs human review: yes
 
+## T3.1.2c-auth — Time limit on auth checks (2026-12-31)
+- Result: a 2-second limit on the session check in `proxy.ts` and `requireRole` (new status `unavailable`, 503); the public calendar reads without a session; `proxy.ts` skips `/kegiatan` and `/kegiatan/[id]`.
+- Files: `proxy.ts`, `lib/auth/{viewer,require-role,roles}.ts`, `lib/supabase/anon.ts`, `lib/kegiatan/baca.ts`, `lib/api/responses.ts`, the `requireRole` callers, `app/api/me/route.ts`, `tests/unit/auth-{limit,proxy}.test.mjs`, `tests/auth/` (`npm run test:auth`), `package.json`, `docs/SYSTEM_DESIGN.md`, `docs/AGENT.md`
+- Gates: lint ok (0 errors, 4 baseline warnings), tsc ok, build ok, `test:unit` 58/58, `test:api` 10/10, `test:rls` 20 pass and 1 skipped. `test:auth` run in groups: warm server (valid and expired token; Auth ok, 503, not responding), fresh server, writes against a real `[UJI]` row (unchanged, none added, then removed), a client's own header, and a refresh held past the limit (still signed in at once and after 15 s).
+- Commit: `fix(auth): batas waktu pemeriksaan sesi (T3.1.2c-auth)` (reviewed and approved, including that a warm server accepts a still-valid token while Auth is down)
+- Issues / decisions:
+  - With a warm server, a still-valid token is verified locally, so it keeps access, writes included, while Auth is down. A signed-out or demoted session is not noticed by Auth until the token expires; the role is still read from `profiles` on every request.
+  - The signing key is cached per route bundle, so "warm" differs between routes.
+  - `npm run test:auth` rebuilds the app against a local fault proxy and rebuilds it normally afterwards; after an interrupted run, run `npm run build`.
+  - `/api/admin/moderate` has its own check without this limit; it is removed in T4.1.
+- Needs human review: yes
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.
@@ -182,4 +194,5 @@
 - The T2.6 proxy redirect was tested locally, not yet on the Vercel Preview.
 - The first `npm run dev` in the T2.7 session did not respond for over 5 minutes and later returned 404 on `/api/*`; a restart fixed it, the production build is correct, and Next warned about a slow filesystem on this drive. Watch whether it repeats.
 - `arsip/halaman-disembunyikan/galeri/page.tsx` contains hardcoded credentials, and git history holds those of the old `/konsultasi` and `/kegiatan` pages. The repo is public: treat them as leaked and do not reuse them.
-- Auth delay (T3.1.2c): a signed-in visitor gets no page for 40 s or more when Supabase Auth does not answer and no signing key is cached, or the access token has expired. `proxy.ts` and `requireRole` call `getClaims()` without a time limit. Task T3.1.2c-auth, before T3.1.2d.
+- Auth delay (T3.1.2c): a signed-in visitor gets no page for 40 s or more when Supabase Auth does not answer and no signing key is cached, or the access token has expired. `proxy.ts` and `requireRole` call `getClaims()` without a time limit. Task T3.1.2c-auth, before T3.1.2d. Done in T3.1.2c-auth.
+- Follow-up of T3.1.2c-auth: check how `getClaims()` and the session cookies behave when Auth answers 500 or 429 during a token refresh (only 503 and no answer were tested).

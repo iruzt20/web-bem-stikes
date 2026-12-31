@@ -54,7 +54,7 @@ Next.js 16 on Vercel serves the UI and API, Supabase stores accounts, data, and 
 
 The browser talks only to Next.js, and Next.js talks to Supabase using the user session, so RLS in Postgres applies to every query.
 
-`proxy.ts` refreshes the session on every request. Server Components read data and create file signed URLs; Route Handlers write data, receive uploads, and check file content before it is stored. The only environment variables used are `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`; both are safe to appear in the browser because actual access is guarded by RLS.
+`proxy.ts` refreshes the session on every request except the public calendar pages, which do not read it. Server Components read data and create file signed URLs; Route Handlers write data, receive uploads, and check file content before it is stored. The only environment variables used are `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`; both are safe to appear in the browser because actual access is guarded by RLS.
 
 ## Technical decisions and alternatives
 
@@ -115,7 +115,7 @@ Login uses Supabase Auth email and password; access rights are determined by the
 3. A trigger creates the `profiles` row with role mahasiswa.
 4. The Super Admin raises the role through the admin page (function `ubah_role`) and fills in the ormawa for Ormawa Officers. The first Super Admin is created by the vendor via SQL.
 
-**Session.** `proxy.ts` calls `getClaims()` on every request to verify and refresh the token. Server code never uses `getSession()` as proof of identity.
+**Session.** `proxy.ts` calls `getClaims()` to verify and refresh the token on every request except `/kegiatan` and `/kegiatan/[id]`, and waits at most 2 seconds. Server code never uses `getSession()` as proof of identity.
 
 **Helper functions.** `app_role()` and `app_ormawa()` read `profiles` with the owner's rights (`security definer`, `search_path` locked) so policies do not call each other endlessly.
 
@@ -238,6 +238,8 @@ The role check in the proxy only redirects the display: guests on `/admin` and `
 | `GET /api/health` | Anyone | Reads one public row to keep the Supabase project active |
 
 **Response format.** Success returns JSON data; failure returns `{ "error": { "code": "...", "message": "..." } }` with an Indonesian message and the matching HTTP status (401 not logged in, 403 no right, 404 no such row, 409 status conflict, 422 bad input). A 422 that concerns one input also names it in `error.field`. Database constraint errors are mapped to 422 in one place (`lib/api/responses.ts`); the database text is never returned.
+
+**Auth unavailable (503).** `proxy.ts` and `requireRole` wait at most 2 seconds for Auth, the role read included. When Auth does not answer or answers with a server error, the visitor is not treated as a guest: API routes return 503 `layanan_masuk_bermasalah` without data or writes, and protected pages show "Layanan masuk sedang bermasalah" without redirecting to `/masuk`. Session cookies are left unchanged, and a refresh in progress is not cancelled. A caller of `requireRole` denies unless the status is `ok`. A token that is still valid is verified on the server itself once the signing key is cached, so such a request is served normally. Public calendar pages read with an anon client and skip the session check.
 
 **Validation.** Every endpoint validates the body and ignores unknown fields. Validators are hand written (no `zod`; adding a dependency needs approval).
 

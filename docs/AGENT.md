@@ -69,7 +69,7 @@ Stop and ask the human; do not guess, if:
 - Data reads in Server Components; all writes go through Route Handlers `/api/*` that call an RPC or do a direct write guarded by RLS. Server Actions are not used.
 - Supabase clients use the user session via `@supabase/ssr`. Identity is verified with `getClaims()`; do not use `getSession()` as proof of identity on the server.
 - Database types are generated (`types/database.ts`), not handwritten. Clients are created as `createClient<Database>`.
-- API response format: success returns JSON data; failure returns `{ "error": { "code": "...", "message": "..." } }` with an Indonesian message and status 401, 403, 404, 409, or 422. RPC error codes are mapped in one place.
+- API response format: success returns JSON data; failure returns `{ "error": { "code": "...", "message": "..." } }` with an Indonesian message and status 401, 403, 404, 409, 422, or 503 (Auth unavailable; deny, never allow). RPC error codes are mapped in one place.
 - Every writing Route Handler checks that the `Origin` header equals the site's own origin.
 - UI text is in Indonesian; color palette and legibility rules come from `docs/PRD.md`. User content (poems, aspirations, notes) is rendered as text; no `dangerouslySetInnerHTML`.
 - Do not log aspiration content or user IDs in application logs.

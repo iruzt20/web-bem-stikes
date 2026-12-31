@@ -23,6 +23,7 @@ const ERRORS = {
   lokasi_tidak_valid: [422, "Isi lokasi, maksimal 150 karakter.", "lokasi"],
   penyelenggara_tidak_valid: [422, "Pilih penyelenggara yang aktif.", "penyelenggaraId"],
   kesalahan_server: [500, "Terjadi kesalahan. Coba lagi."],
+  layanan_masuk_bermasalah: [503, "Layanan masuk sedang bermasalah. Coba lagi."],
 } as const;
 
 export type ErrorCode = keyof typeof ERRORS;
@@ -37,6 +38,15 @@ export function jsonError(code: ErrorCode) {
   const [status, message, field] = ERRORS[code];
   return Response.json({ error: { code, message, field } }, { status, headers: noStore });
 }
+
+// The answer for every requireRole status but "ok".
+const DENIALS = {
+  guest: "belum_masuk",
+  forbidden: "tidak_berwenang",
+  unavailable: "layanan_masuk_bermasalah",
+} as const;
+
+export const jsonDenied = (status: keyof typeof DENIALS) => jsonError(DENIALS[status]);
 
 type DatabaseError = { code?: string; message: string };
 

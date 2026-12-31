@@ -1,10 +1,12 @@
 import "server-only";
-import { createSupabaseServerClient } from "@/lib/supabase/server-session";
+import { connection } from "next/server";
+import { createSupabaseAnonClient } from "@/lib/supabase/anon";
 import { batasBerikutnya } from "@/lib/waktu";
 import { filterBulan } from "./bulan";
 
-// Public reads of the calendar, as the visitor (RLS applies). Nothing is cached,
-// so a change shows on the next page load. A query that does not answer is
+// Public reads of the calendar, as `anon` (RLS applies): no session is read, so
+// they do not depend on Auth. connection() keeps them out of prerendering, so a
+// change shows on the next page load. A query that does not answer is
 // aborted so the page can show its error within about 3 seconds.
 const BATAS_MS = 2800;
 
@@ -25,8 +27,9 @@ type Hasil<T> = { ok: true; data: T } | { ok: false };
 
 /** The month's events in start order; for an empty month also the next event. */
 export async function bacaBulan(bulan: string, now: number): Promise<Hasil<{ daftar: Agenda[]; berikutnya: Agenda | null }>> {
+  await connection();
   try {
-    const supabase = await createSupabaseServerClient();
+    const supabase = createSupabaseAnonClient();
     const signal = AbortSignal.timeout(BATAS_MS);
     const { sebelum, atau } = filterBulan(bulan);
     const month = await supabase
@@ -58,8 +61,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** One event, or null when there is none with this id. */
 export async function bacaAgenda(id: string): Promise<Hasil<Agenda | null>> {
   if (!UUID.test(id)) return { ok: true, data: null };
+  await connection();
   try {
-    const supabase = await createSupabaseServerClient();
+    const supabase = createSupabaseAnonClient();
     const { data, error } = await supabase
       .from("calendar_events")
       .select(KOLOM)

@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { isUuid, parseRoleChange } from "@/lib/admin/role-change";
-import { jsonData, jsonError, rpcError } from "@/lib/api/responses";
+import { jsonData, jsonDenied, jsonError, rpcError } from "@/lib/api/responses";
 import { isSameOrigin } from "@/lib/api/same-origin";
 import { requireRole } from "@/lib/auth/require-role";
 import { SUPER_ADMIN_ROLES } from "@/lib/auth/roles";
@@ -12,8 +12,7 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/admin/
   if (!isSameOrigin(request.headers)) return jsonError("asal_tidak_valid");
 
   const access = await requireRole(SUPER_ADMIN_ROLES);
-  if (access.status === "guest") return jsonError("belum_masuk");
-  if (access.status === "forbidden") return jsonError("tidak_berwenang");
+  if (access.status !== "ok") return jsonDenied(access.status);
 
   const { id } = await ctx.params;
   const change = parseRoleChange(await request.json().catch(() => null));

@@ -33,11 +33,13 @@ export default async function AdminPenggunaPage({ searchParams }: PageProps<"/ad
   // read profiles by policy but must not see this page.
   const access = await requireRole(SUPER_ADMIN_ROLES);
   if (access.status === "guest") redirect("/masuk?next=/admin/pengguna");
-  if (access.status === "forbidden") {
+  if (access.status !== "ok") {
     return (
       <Shell>
         <p role="alert" className="mt-4 border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-          Anda tidak berwenang membuka halaman ini.
+          {access.status === "forbidden"
+            ? "Anda tidak berwenang membuka halaman ini."
+            : "Layanan masuk sedang bermasalah. Coba muat ulang halaman."}
         </p>
       </Shell>
     );
