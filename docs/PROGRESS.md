@@ -181,6 +181,19 @@
 - **Not applied (left as they are by decision):** past events look like upcoming ones in the grid, a multi-day event is separate tiles, no legend, and on a phone the grid comes before the list.
 - **Commit:** grid and client code accepted; the visual design decision stays Pending.
 
+## T3.1.2d — /bem/kegiatan (2026-12-31)
+
+- **Done:** management list and form for `pengurus_bem` and `super_admin`, 20 per page, upcoming first; add, edit, and delete through the existing API; native delete dialog; menu item "Kelola Kegiatan".
+- **Files:** `app/bem/kegiatan/`, `components/kegiatan/kelola/`, `lib/kegiatan/{kelola,baca-kelola,input}.ts`, `lib/waktu.ts`, `components/kegiatan/gaya.ts`, `lib/auth/roles.ts` (menu only), `tests/unit/{kelola,roles}.test.mjs`.
+- **Changes after review:** unsaved input is guarded (native dialog for links, "Ubah", "Tambah kegiatan", and Back; `beforeunload` for leaving); the form is before the list in the page; test safety rule added to `CLAUDE.md`; dependencies reinstalled with `npm ci`.
+- **Checks on the `npm ci` install:** unit 71/71, `test:api` 10/10, `test:rls` 20 pass and 1 skipped, `test:auth` 7/7, tsc, build, lint (0 errors, 4 known warnings), per role, G2, G3, G4, G9.
+- **Accepted, then three fixes (2027-01-01):** row lines end at the content edges; the form's "Batal" asks when something changed; the form is locked and "Memuat form…" announced while another event loads. Checked with lint, tsc, build, `test:unit` 71/71, and browser checks at 360 and 1280px; the API, RLS, and auth suites were not repeated.
+- **Limits:** "Keluar" signs out before the browser's prompt appears; on desktop, Tab reaches the form (right) before the list (left).
+- **Test fix:** `test:auth` hung after its 7 tests had passed and its cleanup and build had finished. Every cleanup step in `tests/auth/outage.test.mjs` now has a time limit and the process exits; the leftover handle was not identified (a run of one test exited by itself).
+- **Not applied (outside the specification):** no search or filter; no upcoming/past headings; form not sticky; native date fields follow the device's date format.
+- **Test data:** a test script deleted "[CONTOH] Workshop Penulisan Proposal" from the testing project by mistake; restore with `supabase/seed.sql` in the SQL Editor.
+- **Commit:** `feat(ui): halaman kelola kegiatan untuk BEM (T3.1.2d)` (reviewed and approved, including the access checks and `lib/auth/roles.ts`).
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.
@@ -206,3 +219,5 @@
 - `arsip/halaman-disembunyikan/galeri/page.tsx` contains hardcoded credentials, and git history holds those of the old `/konsultasi` and `/kegiatan` pages. The repo is public: treat them as leaked and do not reuse them.
 - Auth delay (T3.1.2c): a signed-in visitor gets no page for 40 s or more when Supabase Auth does not answer and no signing key is cached, or the access token has expired. `proxy.ts` and `requireRole` call `getClaims()` without a time limit. Task T3.1.2c-auth, before T3.1.2d. Done in T3.1.2c-auth.
 - Follow-up of T3.1.2c-auth: check how `getClaims()` and the session cookies behave when Auth answers 500 or 429 during a token refresh (only 503 and no answer were tested).
+- `npm audit` (2026-12-31) reports `next` 16.3.8 as critical (fixed in a later 16.x) and high or critical findings in `cross-spawn`, `js-yaml`, and `zod`. Upgrade in its own task before any public release.
+- Supabase Auth sign-in was blocked for about 40 minutes by Cloudflare (429, error 1015) after many test runs in one day; space out the test suites.

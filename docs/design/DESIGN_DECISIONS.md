@@ -76,6 +76,5 @@ D01 to D15 approved by the user on 2026-12-26. D16 to D18, and the revisions of 
 
 | Item | Needed by |
 |---|---|
-| Final approval of neutral and status colors, type scale, and spacing | Pilot page approval |
 | Landing page content and available photography | Landing page specification |
 | Official logo file (SVG preferred) and usage rules | Landing page specification |

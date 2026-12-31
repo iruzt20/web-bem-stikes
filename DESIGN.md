@@ -115,7 +115,7 @@ A credible campus institution that is easy to approach. Neutral surfaces, precis
 
 Flows and routes follow `docs/SYSTEM_DESIGN.md`, not the current code.
 
-The six blues are official. Neutral and status colors, type scale, spacing, and radii are proposed values that lock when the pilot page (`/kegiatan`) is approved.
+The six blues are official. Colors (including neutral and status colors), type scale, spacing, and radii are locked: the pilot page (`/kegiatan`) was approved on 2026-12-31. Changing any of them needs the user's approval first.
 
 ## Colors
 

@@ -250,3 +250,4 @@ The biggest risks are the free-tier storage quota and the correctness of the RLS
 
 - UAT: tested by 2 BEM Officers and 2 Ormawa Officers before publication, using acceptance criteria AC-01 through AC-27.
 - Responsible party: the Deputy Chair of BEM approves the UAT results; the vendor handles technical fixes.
+- Additional check: with a real Windows high contrast theme (contrast theme) turned on, `/kegiatan`, `/kegiatan/[id]`, `/bem/kegiatan`, and the header and footer stay usable: selected, highlighted, focused, and error states can still be told apart. So far only emulated forced colors were checked.

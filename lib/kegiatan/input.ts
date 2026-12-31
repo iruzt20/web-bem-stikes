@@ -140,6 +140,64 @@ export function dariFormWib(form: FormWaktu): Parsed<Pick<EventFields, "eventSta
     : { ok: false, code: "selesai_sebelum_mulai" };
 }
 
+export type NilaiForm = FormWaktu & { judul: string; deskripsi: string; lokasi: string; penyelenggaraId: string };
+export type NamaForm = keyof NilaiForm;
+export type GalatForm = Partial<Record<NamaForm, string>>;
+
+/** The form's fields in the order they appear, for focusing the first error. */
+export const URUTAN_FORM: readonly NamaForm[] = [
+  "judul",
+  "tanggalMulai",
+  "jamMulai",
+  "tanggalSelesai",
+  "jamSelesai",
+  "lokasi",
+  "penyelenggaraId",
+  "deskripsi",
+];
+
+// The same words as the API's answers (a unit test compares them).
+export const PESAN_GALAT: Record<Exclude<InputError, "data_tidak_valid">, string> = {
+  judul_tidak_valid: "Isi judul, maksimal 150 karakter.",
+  deskripsi_tidak_valid: "Keterangan maksimal 2.000 karakter.",
+  mulai_tidak_valid: "Isi tanggal dan jam mulai dengan benar.",
+  selesai_tidak_valid: "Isi tanggal dan jam selesai dengan benar, atau kosongkan.",
+  selesai_sebelum_mulai: "Waktu selesai tidak boleh sebelum waktu mulai.",
+  lokasi_tidak_valid: "Isi lokasi, maksimal 150 karakter.",
+  penyelenggara_tidak_valid: "Pilih penyelenggara yang aktif.",
+};
+
+/**
+ * Checks every field at once. `rusak` names date and time inputs the browser
+ * holds as incomplete: their value reads as empty, which must not pass as "no end".
+ */
+export function periksaForm(
+  nilai: NilaiForm,
+  rusak: ReadonlySet<NamaForm> = new Set(),
+): { ok: true; body: EventFields } | { ok: false; galat: GalatForm } {
+  const galat: GalatForm = {};
+  for (const nama of ["judul", "lokasi", "penyelenggaraId", "deskripsi"] as const) {
+    const parsed = parseEventPatch({ [nama]: nilai[nama] });
+    if (!parsed.ok) galat[nama] = PESAN_GALAT[parsed.code as keyof typeof PESAN_GALAT];
+  }
+
+  const waktu = dariFormWib(nilai);
+  const rusakMulai = (["tanggalMulai", "jamMulai"] as const).find((nama) => rusak.has(nama));
+  const rusakSelesai = (["tanggalSelesai", "jamSelesai"] as const).find((nama) => rusak.has(nama));
+  if (rusakMulai || (!waktu.ok && waktu.code === "mulai_tidak_valid")) {
+    galat[rusakMulai ?? (nilai.tanggalMulai ? "jamMulai" : "tanggalMulai")] = PESAN_GALAT.mulai_tidak_valid;
+  }
+  if (rusakSelesai) galat[rusakSelesai] = PESAN_GALAT.selesai_tidak_valid;
+  else if (!waktu.ok && waktu.code !== "mulai_tidak_valid") {
+    const kosong = !nilai.jamSelesai || waktu.code === "selesai_sebelum_mulai";
+    galat[kosong ? "jamSelesai" : "tanggalSelesai"] = PESAN_GALAT[waktu.code as keyof typeof PESAN_GALAT];
+  }
+
+  if (Object.keys(galat).length > 0 || !waktu.ok) return { ok: false, galat };
+  const teks = { judul: nilai.judul.trim(), deskripsi: nilai.deskripsi.trim(), lokasi: nilai.lokasi.trim() };
+  return { ok: true, body: { ...teks, penyelenggaraId: nilai.penyelenggaraId, ...waktu.value } };
+}
+
 type EventRow = {
   id: string;
   judul: string;

@@ -11,8 +11,8 @@ test("menu shows only the links of the role", () => {
   assert.deepEqual(menu(null), PUBLIC);
   assert.deepEqual(menu("mahasiswa"), PUBLIC);
   assert.deepEqual(menu("pengurus_ormawa"), [...PUBLIC, "/konsultasi"]);
-  assert.deepEqual(menu("pengurus_bem"), [...PUBLIC, "/konsultasi"]);
-  assert.deepEqual(menu("super_admin"), [...PUBLIC, "/konsultasi", "/admin/pengguna"]);
+  assert.deepEqual(menu("pengurus_bem"), [...PUBLIC, "/konsultasi", "/bem/kegiatan"]);
+  assert.deepEqual(menu("super_admin"), [...PUBLIC, "/konsultasi", "/bem/kegiatan", "/admin/pengguna"]);
 });
 
 test("a missing role has no access", () => {

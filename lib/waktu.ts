@@ -28,7 +28,8 @@ export function tanggalWib(iso: string): string {
   return `${year}-${month}-${day}`;
 }
 
-function jamWib(iso: string): string {
+/** The time of day in WIB, as HH:MM. */
+export function jamWib(iso: string): string {
   const { hour, minute } = parts(iso);
   return `${hour}:${minute}`;
 }
@@ -42,6 +43,12 @@ export function barisWaktu(start: string, end: string | null): string[] {
   if (tanggalWib(start) === tanggalWib(end)) return [`${jamWib(start)} - ${jamWib(end)} WIB`];
   const full = (iso: string) => `${SHORT_DATE.format(new Date(iso))} ${jamWib(iso)}`;
   return [`${full(start)} -`, `${full(end)} WIB`];
+}
+
+/** Like barisWaktu, but a single day also names its date. */
+export function barisWaktuBertanggal(start: string, end: string | null): string[] {
+  const baris = barisWaktu(start, end);
+  return baris.length > 1 ? baris : [SHORT_DATE.format(new Date(start)), ...baris];
 }
 
 /** The same text on one line. */

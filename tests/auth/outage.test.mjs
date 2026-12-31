@@ -73,16 +73,39 @@ const proxy = http.createServer((req, res) => {
 // --- the app under test ----------------------------------------------------
 let server;
 
+// A build blocks the event loop, so only spawnSync itself can limit it.
+const BUILD_LIMIT = 300_000;
+const STEP_LIMIT = 15_000;
+
 function build(extra) {
-  const result = spawnSync(process.execPath, [NEXT, "build"], { env: { ...process.env, ...extra }, encoding: "utf8" });
-  assert.equal(result.status, 0, result.stderr);
+  const result = spawnSync(process.execPath, [NEXT, "build"], { env: { ...process.env, ...extra }, encoding: "utf8", timeout: BUILD_LIMIT });
+  assert.equal(result.status, 0, result.error?.message ?? result.stderr);
+}
+
+/** One step of the cleanup: it gets a time limit, and a failure does not skip the next one. */
+async function step(label, work) {
+  let timer;
+  try {
+    const late = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`no result in ${STEP_LIMIT} ms`)), STEP_LIMIT);
+    });
+    await Promise.race([work(), late]);
+  } catch (error) {
+    log(`# cleanup, ${label}: FAILED, ${error.message}`);
+    process.exitCode = 1;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function stop() {
   if (!server) return;
-  const exited = new Promise((resolve) => server.once("exit", resolve));
-  server.kill();
-  await exited;
+  // A server that has already exited sends no second "exit".
+  if (server.exitCode === null && server.signalCode === null) {
+    const exited = new Promise((resolve) => server.once("exit", resolve));
+    server.kill();
+    await exited;
+  }
   server = undefined;
 }
 
@@ -206,12 +229,26 @@ before(async () => {
 after(async () => {
   if (skip) return;
   mode = "ok";
-  await stop();
-  proxy.closeAllConnections();
-  proxy.close();
-  const { client } = await accountClient("bem1");
-  await client.from("calendar_events").delete().like("judul", `${PREFIX}%`);
-  if (!process.env.AUTH_KEEP_BUILD) build({});
+  await step("stop the app", stop);
+  server?.kill("SIGKILL");
+  await step("close the proxy", async () => {
+    proxy.closeAllConnections();
+    proxy.close();
+  });
+  await step("remove [UJI] rows", async () => {
+    const { client } = await accountClient("bem1");
+    const { error } = await client.from("calendar_events").delete().like("judul", `${PREFIX}%`);
+    assert.equal(error, null);
+  });
+  await step("normal build", async () => {
+    if (!process.env.AUTH_KEEP_BUILD) build({});
+  });
+  // Whatever still holds the event loop must not keep the run open. The timer is
+  // unref'd: it fires only if something else is keeping the process alive.
+  setTimeout(() => {
+    log(`# cleanup: forced exit; still open: ${process.getActiveResourcesInfo().join(", ")}`);
+    process.exit();
+  }, 5_000).unref();
 });
 
 // --- 1. the matrix ---------------------------------------------------------

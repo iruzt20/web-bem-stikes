@@ -22,6 +22,7 @@ References: PRD v1.0 and the System Design document (Phase 3). `TECH_STACK.md` i
 - The `arsip/` folder is not touched and is excluded from lint and tsc. The gallery, documents, and structure pages are hidden.
 - Auth, RLS, and file upload code must be reviewed by a human before commit.
 - One step, one commit. Do not commit or push unless asked.
+- Browser test scripts may confirm a delete only after checking that the event title shown in the dialog title starts with "[UJI]". Record the `id` and `updated_at` of every `[CONTOH]` row before each run and compare them afterwards.
 - UI text is in Indonesian, using the existing blue palette.
 - Supabase CLI commands against a remote database must use --remote (the CLI defaults to local Docker); do not run them against the production project before stage 6.
 

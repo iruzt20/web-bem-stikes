@@ -21,6 +21,7 @@ const MENU: readonly { label: string; href: string; roles?: readonly Role[] }[] 
   // { label: "Galeri", href: "/galeri" },
   { label: "Aspirasi", href: "/aspirasi" },
   { label: "Konsultasi", href: "/konsultasi", roles: CONSULTATION_ROLES },
+  { label: "Kelola Kegiatan", href: "/bem/kegiatan", roles: BEM_ROLES },
   { label: "Kelola Pengguna", href: "/admin/pengguna", roles: SUPER_ADMIN_ROLES },
 ];
 

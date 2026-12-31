@@ -134,3 +134,8 @@ the list on add or edit)                                             Keterangan
 - **Form:** native date and time inputs labelled WIB, always read as WIB; organizer from the active ormawa (the current one stays when editing); `?edit=id` fills the form.
 - **States:** loading; empty ("Belum ada agenda."); error with retry; saving (button disabled); field errors that say how to fix them; saved; deleted; not authorized.
 - **Accept:** AC-05 and AC-06; delete asks for confirmation with the event title; input survives a failed save.
+- **As built (T3.1.2d):** list and form sit side by side from 1024px, the list on the left; the list shows its column header from 1280px. Required fields carry `*`. The form comes before the list in the page, so keyboard focus reaches it first (at 360px it is also above the list on screen).
+- **Unsaved input:** when the form differs from what it opened with, a native dialog ("Buang isian yang belum disimpan?", focus on "Batal") asks before another "Ubah", "Tambah kegiatan", the form's "Batal", a page link, or Back drops it; closing or reloading the page uses the browser's own prompt. No warning when nothing changed, after a successful save, or when the input would stay (pagination while adding).
+- **Loading into the form:** while another event (or the empty form) loads into it, the fields and buttons are disabled and "Memuat form…" is announced.
+- **Row lines:** the lines under the column header and the rows end at the content edges; the tint of the edited or saved row extends 12px past them.
+- **Additions accepted on 2026-12-31:** a 401 save adds a "Masuk lagi (tab baru)" link so typed input is kept; `?tampilkan=id` opens the page that holds the saved event; the saved or deleted message stays in view while scrolling.
