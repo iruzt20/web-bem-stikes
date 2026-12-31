@@ -157,7 +157,7 @@ Eight database functions hold every change that has rules; each checks the calle
 
 **Error codes.** Functions raise errors with codes (for example `sudah_diambil`, `batas_resubmit`, `terkunci`, `tidak_berwenang`). Route Handlers map them to HTTP status 403, 409, or 422 and an Indonesian message users can read.
 
-**Filled automatically by triggers.** `updated_at` on all tables, `ditanggapi_oleh` when a BEM Officer changes an aspiration, and the `profiles` row when a new account is created.
+**Filled automatically by triggers.** `updated_at` on all tables, `ditanggapi_oleh` when a BEM Officer or the Super Admin changes an aspiration, and the `profiles` row when a new account is created.
 
 ## Storage architecture
 

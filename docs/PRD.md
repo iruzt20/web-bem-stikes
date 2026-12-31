@@ -104,7 +104,7 @@ Six modules: authentication, home page, calendar, works, aspirations, and consul
 ### Home page
 
 - Public page with a hero, nearest events, and the latest approved works.
-- BEM queue with a counter of waiting items (BEM Officers only).
+- BEM queue with a counter of waiting items (BEM Officers and the Super Admin only).
 
 ### Event calendar
 
@@ -161,7 +161,7 @@ Each feature is considered done when the following criteria pass testing; these 
 | AC-14 | Aspirations | The sender sees the status and response only for their own aspiration in My Aspirations; no aspiration appears publicly. |
 | AC-15 | Consultations | An ordinary Student cannot open the consultation pages or API. |
 | AC-16 | Consultations | An Ormawa Officer can submit with a category and one PDF or DOCX file up to 3 MB; initial status Submitted. |
-| AC-17 | Consultations | When two BEM Officers press Review at the same time, only one succeeds; the button becomes disabled and the item is locked to that reviewer. |
+| AC-17 | Consultations | When two reviewers press Review at the same time (a reviewer is a BEM Officer or the Super Admin), only one succeeds; the button becomes disabled and the item is locked to that reviewer. |
 | AC-18 | Consultations | Rejected is refused by the system without a note or without a PDF feedback file (maximum 2 MB). |
 | AC-19 | Consultations | Resubmit updates the same item and returns the status to Review; the 4th resubmit is refused by the system. |
 | AC-20 | Consultations | An Approved item cannot be changed, including through the API. |
