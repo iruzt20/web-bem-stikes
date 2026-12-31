@@ -20,6 +20,7 @@ Status: PRD v1.0 approved 21 Dec 2026, plus the changes below. If a PRD section 
 | 12 | Schedule | The 48-hour limit no longer binds. Work proceeds in stages with test gates. Public release waits for UAT by 2 BEM Officers and 2 Ormawa Officers against AC-01 through AC-27. | "48 hours" |
 | 13 | PRD status | PRD v1.0 was approved by the product owner on 21 Dec 2026. | "Awaiting approval" |
 | 14 | Month grid | `/kegiatan` shows a month grid together with the agenda list. Approved by the product owner (Wakil Ketua BEM) on 31 Dec 2026. | "Monthly grid calendar view" under "Deferred from the MVP" |
+| 15 | Super Admin rights | The Super Admin has all BEM Officer rights for the calendar, works, and consultations. The Super Admin still cannot read the identity of an aspiration sender; the aspiration rules are unchanged. Approved by the product owner (Wakil Ketua BEM) on 1 Jan 2027. | "Only BEM Officers" in the calendar, works, and consultation rules, including AC-05 and AC-10 |
 
 Roles in the database use the text values `mahasiswa`, `pengurus_ormawa`, `pengurus_bem`, `super_admin`. Statuses use lowercase values: work `menunggu`, `disetujui`, `ditolak`; aspiration `diterima`, `diproses`, `selesai`, `spam`, `ditolak`; consultation `submitted`, `review`, `approved`, `rejected`.
 
@@ -53,7 +54,7 @@ There are five actors; all logged-in accounts use a campus email, and only the S
 | Student | Yes | Submit aspirations, upload works, see the status of their own works and aspirations |
 | Ormawa Officer | Yes | All Student rights, plus submit and revise consultations of their ormawa |
 | BEM Officer | Yes | Manage the calendar; review works and consultations; respond to aspirations without seeing the sender's identity |
-| Super Admin | Yes | Set an account's role and ormawa name, release consultation reviewers, manage categories |
+| Super Admin | Yes | All BEM Officer rights for the calendar, works, and consultations: manage the calendar, review works and consultations. Also set an account's role and ormawa name, release consultation reviewers, manage categories |
 
 **Account rules**
 
@@ -107,14 +108,14 @@ Six modules: authentication, home page, calendar, works, aspirations, and consul
 ### Event calendar
 
 - The public sees the list and detail of events: title, description, date, time, location, organizer.
-- Only BEM Officers add, change, and delete events.
+- Only BEM Officers and the Super Admin add, change, and delete events.
 
 ### Student works
 
 - A logged-in Student submits a work with title, description, category, and contributor.
 - Category **image illustration**: upload one PNG or JPG image.
 - Category **poem**: the poem is written as text in the form, with an optional cover image.
-- Work status: Waiting (Menunggu), Approved (Disetujui), Rejected (Ditolak). Only BEM Officers decide, and only Approved works appear on public pages.
+- Work status: Waiting (Menunggu), Approved (Disetujui), Rejected (Ditolak). Only BEM Officers and the Super Admin decide, and only Approved works appear on public pages.
 - A Rejected work: the submitter sees the rejection reason and can submit a new work.
 
 ### Student aspirations
@@ -126,16 +127,16 @@ Six modules: authentication, home page, calendar, works, aspirations, and consul
 
 ### Organization consultations
 
-- Only Ormawa Officers (submitters) and BEM Officers (reviewers) access this feature. An ormawa sees only its own items.
+- Only Ormawa Officers (submitters), and BEM Officers and the Super Admin (reviewers), access this feature. An ormawa sees only its own items.
 - A submission contains a title, description, category (proposal, LPJ, letter), and one PDF or DOCX file.
-- The **Review** button changes the status from Submitted to Review, becomes disabled, and locks the item to one BEM Officer; other BEM accounts cannot review that item. This change must be atomic.
-- BEM Officer decision: **Approved** (final and locked) or **Rejected**. Rejected requires a note and a PDF feedback file edited by BEM; for Approved, the note and file are optional.
+- The **Review** button changes the status from Submitted to Review, becomes disabled, and locks the item to one reviewer (a BEM Officer or the Super Admin); other reviewer accounts cannot review that item. This change must be atomic.
+- Reviewer decision (a BEM Officer or the Super Admin): **Approved** (final and locked) or **Rejected**. Rejected requires a note and a PDF feedback file edited by BEM; for Approved, the note and file are optional.
 - An Ormawa Officer **Resubmits** by uploading a corrected file to the same item (an update, not a new item). The status returns to Review with the same reviewer. Resubmit at most 3 times; after that, a new submission goes through the initial form.
 - The **History** page on each item shows all file versions, decisions, notes, and times. Old files are not overwritten.
 - The feedback file is PDF only and is displayed as page images in the browser. Annotations are made outside the app, with a PDF app on the officer's device.
 - The Super Admin can **release the reviewer** if an item is stuck; the status returns to Submitted and the action is recorded in history.
 
-Only BEM Officers decide at the decision point; Ormawa Officers can Resubmit only after Rejected.
+Only BEM Officers and the Super Admin decide at the decision point; Ormawa Officers can Resubmit only after Rejected.
 
 ## Acceptance criteria
 
@@ -147,12 +148,12 @@ Each feature is considered done when the following criteria pass testing; these 
 | AC-02 | Account | A new account has the Student role; only the Super Admin can change roles and ormawa names. |
 | AC-03 | Account | Access to pages or APIs beyond the role's rights is rejected, including when the API is called directly. |
 | AC-04 | Calendar | The public sees the list and detail of events without logging in. |
-| AC-05 | Calendar | Only BEM Officers can add, change, and delete events; other accounts are rejected in the UI and API. |
+| AC-05 | Calendar | Only BEM Officers and the Super Admin can add, change, and delete events; other accounts are rejected in the UI and API. |
 | AC-06 | Calendar | The form rejects an empty title, date, location, or organizer, and an end time before the start time. |
 | AC-07 | Works | Illustrations accept only PNG or JPG up to 2 MB; poems accept text up to about 5,000 characters. |
 | AC-08 | Works | A new work has status Waiting and does not appear on public pages. |
 | AC-09 | Works | Only Approved works appear publicly; the submitter sees the status and rejection reason of their own work. |
-| AC-10 | Works | Only BEM Officers can approve or reject works. |
+| AC-10 | Works | Only BEM Officers and the Super Admin can approve or reject works. |
 | AC-11 | Aspirations | Only logged-in accounts can submit aspirations. |
 | AC-12 | Aspirations | BEM Officer accounts cannot read the sender's identity, either through the UI or by querying the database directly. |
 | AC-13 | Aspirations | BEM Officers can change the status and write a response. |
