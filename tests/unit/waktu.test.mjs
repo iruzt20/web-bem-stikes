@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { rentangWaktu, tanggalWib } from "../../lib/waktu.ts";
+import { barisWaktu, rentangWaktu, tanggalWib } from "../../lib/waktu.ts";
 
 test("00:30 WIB keeps its WIB date although the UTC date is earlier", () => {
   assert.equal(tanggalWib("2026-10-11T17:30:00+00:00"), "2026-10-12");
@@ -25,4 +25,12 @@ test("an event spanning days shows both dates", () => {
     rentangWaktu("2026-10-20T08:00:00+07:00", "2026-10-22T16:00:00+07:00"),
     "20 Okt 2026 08:00 - 22 Okt 2026 16:00 WIB",
   );
+});
+
+test("a range over several days is two lines, one per end", () => {
+  assert.deepEqual(barisWaktu("2026-10-20T08:00:00+07:00", "2026-10-22T16:00:00+07:00"), [
+    "20 Okt 2026 08:00 -",
+    "22 Okt 2026 16:00 WIB",
+  ]);
+  assert.deepEqual(barisWaktu("2026-10-20T08:00:00+07:00", null), ["08:00 WIB"]);
 });

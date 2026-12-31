@@ -156,7 +156,7 @@ export default function AspirasiPage() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <main id="konten" className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
         <div className="mb-8 flex flex-col gap-5 border-b border-slate-200 pb-7 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-3xl">
             <p className="mb-2 text-[10px] font-bold uppercase text-blue-700">

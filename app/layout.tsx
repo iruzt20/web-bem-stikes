@@ -12,12 +12,10 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// The typeface of the rebuilt pages (utility font-ui). Not preloaded while no
-// page uses it, so the other pages do not download it.
+// The typeface of the header, footer, and rebuilt pages (utility font-ui).
 const manrope = Manrope({
   variable: "--font-manrope",
   subsets: ["latin"],
-  preload: false,
 });
 
 export const metadata: Metadata = {

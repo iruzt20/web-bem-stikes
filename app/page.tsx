@@ -76,7 +76,7 @@ export default function Home() {
     <div className="min-h-screen bg-[#f3f7fb] font-sans text-[#17344f]">
       <SiteHeader />
 
-      <main>
+      <main id="konten">
         <section
           aria-labelledby="home-title"
           className="relative overflow-hidden bg-[#173f68]"

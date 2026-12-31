@@ -1,13 +1,13 @@
 # Specification: header and footer (T3.1.2b, D21)
 
-Status: **waiting for approval**. To be implemented in T3.1.2c.
+Status: approved with corrections on 2026-12-31. Implemented in T3.1.2c.
 
 ## Wireframes
 
 ```
 360px, closed                    360px, open (guest)            360px, open (super admin)
 ┌──────────────────────────┐     ┌──────────────────────────┐   ┌──────────────────────────┐
-│ [B] BEM KM Lentera Asa  [Menu]│ [B] BEM KM Lentera Asa [Tutup] [B] BEM KM … [Tutup]     │
+│ [B] BEM KM Lentera ASA  [Menu]│ [B] BEM KM Lentera ASA [Tutup] [B] BEM KM … [Tutup]     │
 └──────────────────────────┘     ├──────────────────────────┤   ├──────────────────────────┤
                                  │ Beranda                  │   │ Beranda                  │
                                  │ Kalender      (active)   │   │ Kalender                 │
@@ -22,12 +22,12 @@ Status: **waiting for approval**. To be implemented in T3.1.2c.
 
 1280px, guest
 ┌────────────────────────────────────────────────────────────────────────────────┐
-│ [B] BEM KM Lentera Asa    Beranda  Kalender  Karya  Aspirasi        [ Masuk ]  │
+│ [B] BEM KM Lentera ASA    Beranda  Kalender  Karya  Aspirasi        [ Masuk ]  │
 │                                    ────────                                    │
 └────────────────────────────────────────────────────────────────────────────────┘
 1280px, super admin
 ┌────────────────────────────────────────────────────────────────────────────────┐
-│ [B] BEM KM Lentera Asa  Beranda Kalender Karya Aspirasi Konsultasi             │
+│ [B] BEM KM Lentera ASA  Beranda Kalender Karya Aspirasi Konsultasi             │
 │                         Kelola Kegiatan  Kelola Pengguna           [ Keluar ]  │
 └────────────────────────────────────────────────────────────────────────────────┘
 (one row; drawn on two lines only to fit this document)
@@ -35,7 +35,7 @@ Status: **waiting for approval**. To be implemented in T3.1.2c.
 Footer
 360px                              1280px
 ┌──────────────────────────────┐   ┌──────────────────────────────────────────────────────────────┐
-│ © 2026 BEM KM STIKes Dharma  │   │ © 2026 BEM KM STIKes Dharma Husada Bandung   Kolaborasi …    │
+│ © BEM KM STIKes Dharma       │   │ © BEM KM STIKes Dharma Husada Bandung        Kolaborasi …    │
 │ Husada Bandung               │   └──────────────────────────────────────────────────────────────┘
 │ Kolaborasi mahasiswa untuk   │
 │ kampus dan masyarakat.       │
@@ -45,7 +45,10 @@ Footer
 ## Layout and style
 
 - Header: `surface` ground, 1px `border` bottom, sticky, 64px high. Content width and side padding follow `DESIGN.md` (1200px; 16, 24, 40px). Manrope.
-- One row of links from 1024px; below that, a "Menu" button (44px).
+- One row of links from 1280px; below that, a "Menu" button (44px). At 1024px the super admin row, with all seven links, overflowed by 58px (measured), so the breakpoint is 1280px for every role.
+- The open menu closes after a link is chosen and scrolls when it is taller than the screen. Every item is at least 44px high.
+- Footer text: "© BEM KM STIKes Dharma Husada Bandung" (no year).
+- Footer text is weight 500 and wraps with `text-wrap: pretty`, so no single word is left on a line.
 - Footer: `primary-deep` ground, `surface` text, second line `blue-soft`. No links until the pages they would point to exist.
 - The "Portal Ormawa" button is removed: it repeats the "Konsultasi" link.
 
@@ -63,7 +66,7 @@ The list stays in `menuFor()` (`lib/auth/roles.ts`). Hiding a link protects noth
 ## Active state
 
 - A link is active on its page and on pages under it (`/kegiatan/[id]` marks "Kalender"); "Beranda" only on `/`. It carries `aria-current="page"`.
-- From 1024px: `primary` text and a 2px `primary` line. In the menu: `blue-tint` ground and `primary` text.
+- From 1280px: `primary` text and a 2px `primary` line. In the menu: `blue-tint` ground and `primary` text.
 
 ## Signed-in and guest
 
@@ -78,7 +81,7 @@ The list stays in `menuFor()` (`lib/auth/roles.ts`). Hiding a link protects noth
 
 ## Placeholder logo
 
-A 36px `primary` square with a white "B" and the control radius, followed by the text "BEM KM Lentera Asa". The whole link is named "Beranda BEM KM STIKes Dharma Husada". Replaced when the official file exists.
+A 36px `primary` square with a white "B" and the control radius, followed by the text "BEM KM Lentera ASA". The whole link is named "BEM KM Lentera ASA, beranda": the name starts with the visible text (WCAG 2.5.3); the "B" is decorative. Replaced when the official file exists.
 
 ## Affected pages
 

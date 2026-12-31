@@ -11,7 +11,7 @@ export function AuthCard({ title, description, children }: { title: string; desc
   return (
     <>
       <SiteHeader />
-      <main className="flex-1 bg-slate-50 px-3 py-10 sm:px-6">
+      <main id="konten" className="flex-1 bg-slate-50 px-3 py-10 sm:px-6">
         <div className="mx-auto max-w-md border border-slate-200 bg-white p-3 sm:p-6">
           <h1 className="text-2xl font-bold text-[#17344f]">{title}</h1>
           <p className="mt-2 text-sm text-slate-600">{description}</p>

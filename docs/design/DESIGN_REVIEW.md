@@ -40,3 +40,4 @@ Scanning source files alone is not enough: contrast and layout rules need the re
 |---|---|---|---|---|---|
 | 2026-12-31 | `/kegiatan` (T3.1.1, limited gate D19) | Not run (D19) | None of G2, G3, G4, G7, G9 | G7: accepted exception, because the schema change, the RLS change, and the removed management controls are the approved scope of T3.1.1; auth and API files are unchanged | Accepted |
 | 2026-12-31 | `/konsultasi` (security fix, limited gate G2, G3, G7, G9) | Not run | None | G4 does not apply: no data or input. G7: removing the mock screen is the approved scope; auth, RLS, API, and schema are unchanged | Accepted |
+| 2026-12-31 | `/kegiatan`, `/kegiatan/[id]`, header and footer (T3.1.2c) | 29/40; one fix round, then polish | None of G1-G9 | G6: detector clean on five URLs at 1280px and three at 390px; `measure align` reports the brand text against the page title (the text follows the 36px logo, which is aligned) | Pending |

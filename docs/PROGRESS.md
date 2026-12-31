@@ -147,6 +147,18 @@
   - Manrope is not preloaded until a page uses it (T3.1.2c).
 - Needs human review: yes
 
+## T3.1.2c — Header, footer, /kegiatan, /kegiatan/[id] (2026-12-31)
+- Result: new header and footer on all listed pages; agenda list per month and event detail rendered on the server.
+- Files: `components/site-chrome.tsx`, `components/auth/{AccountMenu,AuthCard}.tsx`, `app/layout.tsx`, `id="konten"` on each page, `app/kegiatan/`, `components/kegiatan/` (`CalendarView.tsx` removed), `lib/kegiatan/{baca,bulan}.ts`, `lib/waktu.ts`, `tests/unit/kegiatan-agenda.test.mjs`, `docs/design/specs/header-footer.md`
+- Gates: lint ok (0 errors, 4 baseline warnings), tsc ok, build ok, `test:unit` 47/47, `test:api` 10/10, `test:rls` 20 pass and 1 skipped. Changes through the API visible on the next load; `[UJI]` rows removed. Critique 29/40; one fix round applied (items 1-8 and A-F).
+- Load error, 20 runs each (503 and stalled, list and detail, guest and signed in): 160 of 160 shown, 2.83-2.98 s. Earlier misses came from the test browser: a new Edge profile opened its own tabs, and a hidden tab does not paint streamed content.
+- Commit: `feat(ui): header, footer, dan halaman kalender baru (T3.1.2c)` (approved)
+- Issues / decisions:
+  - "Menu" button below 1280px: the super admin row overflowed by 58px at 1024px.
+  - OPEN: a signed-in visitor gets no page for 40 s or more when Supabase Auth does not answer and the server has no cached signing key, or the access token has expired (measured: 51 s, and no response after 75 s). `proxy.ts` calls `getClaims()` without a time limit; it affects every page and predates this task. Auth code: not changed here.
+  - `/impeccable polish` and the full gate G1-G9 are done (results in `docs/design/DESIGN_REVIEW.md`); `test:unit` is now 48/48. Gate accepted; the visual design is judged later on the Preview.
+- Needs human review: yes
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.
@@ -170,3 +182,4 @@
 - The T2.6 proxy redirect was tested locally, not yet on the Vercel Preview.
 - The first `npm run dev` in the T2.7 session did not respond for over 5 minutes and later returned 404 on `/api/*`; a restart fixed it, the production build is correct, and Next warned about a slow filesystem on this drive. Watch whether it repeats.
 - `arsip/halaman-disembunyikan/galeri/page.tsx` contains hardcoded credentials, and git history holds those of the old `/konsultasi` and `/kegiatan` pages. The repo is public: treat them as leaked and do not reuse them.
+- Auth delay (T3.1.2c): a signed-in visitor gets no page for 40 s or more when Supabase Auth does not answer and no signing key is cached, or the access token has expired. `proxy.ts` and `requireRole` call `getClaims()` without a time limit. Task T3.1.2c-auth, before T3.1.2d.

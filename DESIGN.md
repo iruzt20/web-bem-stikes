@@ -47,7 +47,7 @@ typography:
   body:
     fontFamily: "Manrope, sans-serif"
     fontSize: "1rem"
-    fontWeight: 400
+    fontWeight: 500
     lineHeight: 1.6
   label:
     fontFamily: "Manrope, sans-serif"
@@ -167,7 +167,8 @@ Manrope for everything, loaded with `next/font`. Hierarchy comes from size, weig
 
 - **Display:** landing hero only. Use `display-mobile` below 768px.
 - **Headline:** page title. **Title:** section or item title. **Body:** reading text, 65-75 characters per line. **Label:** buttons, form labels, table headers, status.
-- Tabular numerals for dates, counts, and tables.
+- Body is weight 500: at 400, Manrope reads thin on these surfaces.
+- Tabular numerals in tables only, not in dates or times in lists and pages.
 - Poetry keeps the author's line breaks and is never justified.
 
 ## Layout

@@ -46,6 +46,7 @@ Fixed order: Calendar, Works (Karya), Aspirations, Consultations, then common pa
 | --- | --- | --- | --- |
 | T3.1.1 | Migration: `calendar_events` rebuilt (uuid id, `event_start` and `event_end` timestamptz, `lokasi`, `penyelenggara_id`, `dibuat_oleh`, check that `event_end` is empty or not earlier than `event_start`); policy: public read, only `pengurus_bem` and `super_admin` write; `seed.sql` updated | R-10 through R-14 | Yes |
 | T3.1.2 | Design pilot on `/kegiatan` (D15, D20, D21; specifications in `docs/design/specs/kegiatan.md`), in five commits: (a) endpoint `/api/kegiatan` (POST, PATCH, DELETE), validators, month filter, `npm run test:api`; (b) design tokens and Manrope, header and footer specification; (c) header, footer, `/kegiatan` as an agenda list per month, `/kegiatan/[id]`; (d) `/bem/kegiatan` and its menu item; (e) acceptance evidence. `/kegiatan` opens on the current month in Asia/Jakarta; when it fails to load, the error shows within about 3 seconds with a retry button; public pages show a saved or deleted event on the next load | Three cases render correctly: no `event_end`, spanning days, 00:30 WIB; the form rejects empty title, date, location, or organizer; AC-04, AC-05, AC-06 | Yes |
+| T3.1.2c-auth | Time limit on auth checks. Done after step c and before step d of T3.1.2: an overall limit for `getClaims()` in `proxy.ts` and in `requireRole`, public calendar reads without a session, and a token refresh that is cut off must not sign the user out | With Auth returning 503 or not responding, public pages render and protected pages and API routes deny access within the limit; a signed-in user stays signed in after Auth recovers | Yes |
 
 ### 3.2 Student works / Karya (AC-07 through AC-10)
 
@@ -82,6 +83,8 @@ Cut-down fallback if time is tight, in order (only with human approval): BEM fee
 | T3.5.1 | New home page (hero, nearest events, latest approved works), `/bem` with queue (`submitted` consultations, `menunggu` works, `diterima` aspirations), `/admin/kategori` | AC-27 | Yes |
 | T3.5.2 | `/kebijakan-privasi` (draft labeled DRAF, awaiting P7), `GET /api/health` (reads one public row), security headers (basic CSP, `nosniff`, `frame-ancestors 'none'`, Referrer-Policy) | Headers visible in responses; CSP does not break pages | Yes |
 | T3.5.3 | 360 px responsive sweep, empty states, loading, and error messages on all new pages | AC-25 | No |
+
+Notes for T3.5.1 (found during T3.1.2c): the current landing page misspells "Septermber", and its "12 organisasi" claim must be checked against the `ormawa` data.
 
 ## Stage 4: remove the old paths
 

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 const itemClass =
-  "shrink-0 border border-[#205f97] px-3 py-2 text-xs font-bold text-[#205f97] transition hover:bg-[#d9ecff] disabled:opacity-60";
+  "inline-flex min-h-11 shrink-0 items-center rounded-control border border-border-control bg-surface px-5 text-label text-ink transition-colors hover:bg-blue-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
 
 // "Masuk" link or "Keluar" button. It only changes what is shown; access is
 // enforced by RLS. Without configuration it renders nothing, so pages still work.

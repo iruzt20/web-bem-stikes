@@ -17,7 +17,7 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1 bg-slate-50 px-3 py-10 sm:px-6">
+      <main id="konten" className="flex-1 bg-slate-50 px-3 py-10 sm:px-6">
         <div className="mx-auto max-w-3xl">
           <h1 className="text-2xl font-bold text-[#17344f]">Kelola Pengguna</h1>
           {children}

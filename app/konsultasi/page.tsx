@@ -7,7 +7,7 @@ export default function KonsultasiPage() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <main id="konten" className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
         <h1 className="text-3xl font-bold leading-tight text-slate-900 sm:text-4xl">
           Konsultasi Ormawa
         </h1>
