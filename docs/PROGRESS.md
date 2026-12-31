@@ -171,6 +171,16 @@
   - `/api/admin/moderate` has its own check without this limit; it is removed in T4.1.
 - Needs human review: yes
 
+## T3.1.2c-grid — Month grid on /kegiatan (2026-12-31)
+
+- **Approval:** the product owner (Wakil Ketua BEM), 2026-12-31. PRD change 14, decision D22 (supersedes D20).
+- **Done:** month grid beside the agenda list from 1024px and above it below that; native fragment links with `:target` highlight; grid in the loading skeleton and hidden on a load error. New: `KisiBulan`, `TautanHari`, `kisiBulan` and `tandaiHari` in `lib/waktu.ts`, `tests/unit/kisi.test.mjs`.
+- **Second round (approved after review):** chosen days marked in the grid with a ", dipilih" cue (CSS `:target`, no script); grid sticky from 1024px when the window is at least 480px high; proportional numerals; forced colors checked in emulated light and dark, not on a real Windows high contrast theme.
+- **Checks:** unit 66/66, `test:api` 10/10 (first round), tsc, build, lint (0 errors, 4 known warnings). Gate G1 to G9 in `docs/design/DESIGN_REVIEW.md`.
+- **Found and fixed during the gate:** Back after a month change lost the highlight; a streamed first load sometimes did not scroll to the target.
+- **Not applied (left as they are by decision):** past events look like upcoming ones in the grid, a multi-day event is separate tiles, no legend, and on a phone the grid comes before the list.
+- **Commit:** grid and client code accepted; the visual design decision stays Pending.
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.

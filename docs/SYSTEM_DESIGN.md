@@ -202,7 +202,7 @@ Pages read data directly in Server Components, while all changes go through `/ap
 | Path | Content | Access |
 | --- | --- | --- |
 | `/` | Home: hero, nearest events, latest works | Public |
-| `/kegiatan`, `/kegiatan/[id]` | Event list and detail | Public |
+| `/kegiatan`, `/kegiatan/[id]` | Month grid with agenda list, event detail | Public |
 | `/karya`, `/karya/[id]` | Gallery and detail of approved works | Public |
 | `/masuk`, `/daftar` | Login and campus email registration | Public |
 | `/kebijakan-privasi` | Privacy policy, including anonymity limits and retention | Public |
@@ -296,6 +296,7 @@ The columns `event_date` (date) and `event_time` (free text) are replaced by two
 
 - **Old data.** Values like `08:00 - Selesai` become an empty `event_end`; `13:30 WIB` becomes an `event_start` at 13:30. The old table contains trial data, so it is rebuilt without conversion.
 - **Impact on code.** `lib/calendar-events.ts`, `use-calendar-events.ts`, and `CalendarView.tsx` group events by date from `event_date`. One adapter function derives the date in the Asia/Jakarta zone. Do not use `toISOString().slice(0,10)`: that is the UTC date, so an event at 00:00 to 06:59 WIB would show one day early. An event belongs to every month it touches. The month query selects `event_start < start of next month` and (`event_start >= start of month` or `event_end > start of month`), with WIB boundaries, so an event that ends exactly at midnight on the first day does not belong to that month.
+- **Month grid.** `/kegiatan` draws a Monday-first grid from the same month query as the list, so it needs no extra request or endpoint. A day is marked when an event covers it in WIB; an event ending exactly at midnight does not cover that day. A marked day is a native fragment link to its first event in the list, highlighted with `:target`. The router ignores Back to a history entry without its state, so the link copies the current state onto the new entry.
 - **Form.** The start time is required, so there are no accidental events at 00:00. Date and time fields are always read as WIB (`+07:00`), whatever the device time zone. An end time without a date is on the start date; an end date without a time is rejected.
 - **Endpoints.** `/api/kegiatan` takes ISO 8601 times with an offset. A new event needs an active organizer; an edit may keep the current organizer even when it is inactive. A `PATCH` with one of the two times is checked against the stored one. The organizer rule is applied by the API only; RLS and constraints remain the database's guarantee.
 - **Mitigation.** If the adapter is hard on the old UI, provide a read-only view that derives `event_date` with `(event_start at time zone 'Asia/Jakarta')::date`, then remove that view after the UI is moved. If a date shows one day back, check the zone in the adapter.

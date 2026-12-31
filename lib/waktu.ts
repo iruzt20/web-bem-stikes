@@ -59,12 +59,46 @@ export function sudahLewat(start: string, end: string | null, now: number): bool
   return end ? now > Date.parse(end) : tanggalWib(start) < tanggalWib(isoDari(now));
 }
 
-/** True on every WIB day the event covers. An end at midnight does not cover that day. */
-export function berlangsungHariIni(start: string, end: string | null, now: number): boolean {
+/** First and last WIB day an event covers. An end at midnight does not cover that day. */
+export function hariLiputan(start: string, end: string | null): [string, string] {
   const first = tanggalWib(start);
   const last = end && Date.parse(end) > Date.parse(start) ? tanggalWib(isoDari(Date.parse(end) - 1)) : first;
+  return [first, last];
+}
+
+/** True on every WIB day the event covers. */
+export function berlangsungHariIni(start: string, end: string | null, now: number): boolean {
+  const [first, last] = hariLiputan(start, end);
   const today = tanggalWib(isoDari(now));
   return first <= today && today <= last;
+}
+
+// The month grid. Calendar arithmetic is done in UTC so no local zone applies.
+
+/** Blank cells before day 1 (Monday first) and the month's dates as YYYY-MM-DD. */
+export function kisiBulan(bulan: string): { kosong: number; hari: string[] } {
+  const [year, month] = bulan.split("-").map(Number);
+  const kosong = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
+  const jumlah = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return { kosong, hari: Array.from({ length: jumlah }, (_, i) => `${bulan}-${String(i + 1).padStart(2, "0")}`) };
+}
+
+/** Per marked date: the ids of the events covering it, in `daftar` order. */
+export function tandaiHari(
+  hari: string[],
+  daftar: { id: string; event_start: string; event_end: string | null }[],
+): Map<string, string[]> {
+  const tanda = new Map<string, string[]>();
+  for (const { id, event_start, event_end } of daftar) {
+    const [first, last] = hariLiputan(event_start, event_end);
+    for (const tanggal of hari) {
+      if (tanggal < first || tanggal > last) continue;
+      const ada = tanda.get(tanggal);
+      if (ada) ada.push(id);
+      else tanda.set(tanggal, [id]);
+    }
+  }
+  return tanda;
 }
 
 /** "Agenda berikutnya" starts after this: the later of now and the start of the shown month. */

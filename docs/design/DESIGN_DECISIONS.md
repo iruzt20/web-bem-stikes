@@ -31,7 +31,7 @@ Before UI code, AGENT provides: layout and hierarchy at 360px and 1280px, compon
 
 ## Decision log
 
-D01 to D15 approved by the user on 2026-12-26. D16 to D18, and the revisions of D04, D06, D14, and D15, approved on 2026-12-29. D19, D20, D21, and the move of the pilot (D15) approved on 2026-12-31.
+D01 to D15 approved by the user on 2026-12-26. D16 to D18, and the revisions of D04, D06, D14, and D15, approved on 2026-12-29. D19, D20, D21, and the move of the pilot (D15) approved on 2026-12-31. D22 approved by the product owner (Wakil Ketua BEM) on 2026-12-31.
 
 | ID | Decision | Reason |
 |---|---|---|
@@ -54,8 +54,9 @@ D01 to D15 approved by the user on 2026-12-26. D16 to D18, and the revisions of 
 | D17 | Every Stage 3 task with UI includes the page specification and review gate. The landing page redesign is part of T3.5.1 | Design work needs a place in the task plan |
 | D18 | Neutrals come from the PRD navy and slate range; `canvas` and `border` are supporting tints that the PRD does not specify | Control borders must reach 3:1 on `canvas` |
 | D19 | T3.1.1 uses a limited review gate (G2, G3, G4, G7, G9); the full gate applies in T3.1.2 | `/kegiatan` is rebuilt in T3.1.2 |
-| D20 | `/kegiatan` is an agenda list per month, not a month grid; page specifications in `docs/design/specs/kegiatan.md` | The PRD asks for a list view and defers the monthly grid |
+| D20 | **Superseded by D22.** `/kegiatan` is an agenda list per month, not a month grid; page specifications in `docs/design/specs/kegiatan.md` | The PRD asks for a list view and defers the monthly grid |
 | D21 | Header and footer are rebuilt with the pilot (T3.1.2c); their specification is approved in T3.1.2b; the logo stays a placeholder | A new page inside the old frame would look mixed |
+| D22 | `/kegiatan` shows a month grid together with the agenda list: grid beside the list from 1024px, above it below that. Specification in `docs/design/specs/kegiatan.md` | The product owner asked for the grid; the PRD now has it in the MVP (change 14) |
 
 ## Superseded
 
@@ -69,6 +70,7 @@ D01 to D15 approved by the user on 2026-12-26. D16 to D18, and the revisions of 
 | Nine documents in `docs/design/`, including `DESIGN.md` | D02, D03 |
 | No next phase may start before the design passes | D13 |
 | Hierarchy of design decisions left open | Order of authority |
+| D20: agenda list only, no month grid | D22 |
 
 ## Open
 

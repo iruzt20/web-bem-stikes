@@ -19,6 +19,7 @@ Status: PRD v1.0 approved 21 Dec 2026, plus the changes below. If a PRD section 
 | 11 | File upload | Through a Route Handler (max. 3 MB, including multipart overhead) because it fits within Vercel's 4.5 MB function request limit; the server checks file content. A signed upload URL is used only if the size limit is raised above about 4 MB. | Not mentioned |
 | 12 | Schedule | The 48-hour limit no longer binds. Work proceeds in stages with test gates. Public release waits for UAT by 2 BEM Officers and 2 Ormawa Officers against AC-01 through AC-27. | "48 hours" |
 | 13 | PRD status | PRD v1.0 was approved by the product owner on 21 Dec 2026. | "Awaiting approval" |
+| 14 | Month grid | `/kegiatan` shows a month grid together with the agenda list. Approved by the product owner (Wakil Ketua BEM) on 31 Dec 2026. | "Monthly grid calendar view" under "Deferred from the MVP" |
 
 Roles in the database use the text values `mahasiswa`, `pengurus_ormawa`, `pengurus_bem`, `super_admin`. Statuses use lowercase values: work `menunggu`, `disetujui`, `ditolak`; aspiration `diterima`, `diproses`, `selesai`, `spam`, `ditolak`; consultation `submitted`, `review`, `approved`, `rejected`.
 
@@ -69,14 +70,13 @@ The MVP covers authentication, a home page, and four main features in their simp
 
 - Campus email authentication with roles.
 - Public home page.
-- Event calendar (list view).
+- Event calendar (list view and monthly grid view).
 - Student works (illustrations and poems) with BEM review.
 - Aspirations with hidden identity.
 - Ormawa consultations with a review flow, resubmit, history, and feedback file.
 
 **Deferred from the MVP**
 
-- Monthly grid calendar view.
 - Email notifications.
 - Advanced search and filters.
 - Statistics dashboard.

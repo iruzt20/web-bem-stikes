@@ -15,6 +15,20 @@ export function HasilMuat({ label, children }: { label: string; children: ReactN
     fokuskanHasil = false;
     ref.current?.focus();
   }, []);
+  // The list can be rendered after the browser has looked for the fragment: on
+  // Back there is then no :target, and on a fresh load (streamed content) no
+  // scroll. Follow it again, keeping the router's history state.
+  useEffect(() => {
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (!target) return;
+    if (target.matches(":target")) {
+      if (window.scrollY === 0) target.scrollIntoView();
+      return;
+    }
+    const state = window.history.state;
+    window.location.replace(window.location.hash);
+    window.history.replaceState(state, "");
+  }, []);
 
   return (
     <div ref={ref} tabIndex={-1} role="group" aria-label={label} className={fokus}>

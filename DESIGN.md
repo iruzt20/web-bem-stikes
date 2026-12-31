@@ -168,7 +168,7 @@ Manrope for everything, loaded with `next/font`. Hierarchy comes from size, weig
 - **Display:** landing hero only. Use `display-mobile` below 768px.
 - **Headline:** page title. **Title:** section or item title. **Body:** reading text, 65-75 characters per line. **Label:** buttons, form labels, table headers, status.
 - Body is weight 500: at 400, Manrope reads thin on these surfaces.
-- Tabular numerals in tables only, not in dates or times in lists and pages.
+- Tabular numerals in data tables only, not in dates or times in lists and pages. The calendar month grid uses proportional numerals.
 - Poetry keeps the author's line breaks and is never justified.
 
 ## Layout
@@ -195,6 +195,7 @@ Reuse existing components first. Add a Shadcn/UI component only when a real need
 - **Buttons:** one primary per view. Minimum height 44px. States: hover, focus, disabled, loading. The label names the action.
 - **Inputs:** visible label above, `border-control` border, error text below that names the problem and the fix.
 - **Focus:** 2px `primary` outline with 2px offset; on `primary-deep` use `blue-soft`.
+- **Month grid:** a day with events has a `blue-tint` fill, `primary` text, and a dot. The days of the chosen event have a `primary` fill and `surface` text. Today has a `primary` ring; when chosen, a `primary-deep` ring with a `surface` ring inside. From 1024px the grid is sticky below the header, unless the window is shorter than 480px. In forced colors, rings are borders or outlines and the chosen day uses `Highlight`.
 - **Submission item:** title, status, last update, and next action, in that order.
 - **Works:** the image or poem leads; author and category follow. Do not crop illustrations in the detail view.
 - **Every data view:** loading, empty, error, and success states.

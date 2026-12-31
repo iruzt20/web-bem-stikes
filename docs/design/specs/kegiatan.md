@@ -1,26 +1,69 @@
 # Page specifications: calendar (T3.1.2)
 
-Approved on 2026-12-31. `/kegiatan` follows decision D20 (agenda list, no month grid).
+Approved on 2026-12-31. `/kegiatan` follows decision D22 (month grid with agenda list), which supersedes D20.
 
 Common to all three pages: no new dependency; 2px `primary` focus ring; targets at least 44px; one primary button per view; no small caps labels above titles; motion is a 150ms color transition, plus the item arrow on `/kegiatan`; removed under `prefers-reduced-motion`; no horizontal scroll at 360, 768, and 1280px; fully usable by keyboard; contrast per gate G1.
 
 ## `/kegiatan`
 
+Month grid and agenda list (D22). Approved by the product owner (Wakil Ketua BEM) on 2026-12-31.
+
+### Layout
+
+- From 1024px: grid on the left (about 40%), agenda list on the right. In the narrower list column, location and organizer go under the time.
+- Below 1024px: grid above the list. At 360px every day is at least 44px in both directions.
+- Page title, month name, navigation, and list style are as below.
+
+### Grid
+
+- A table with weekday headers (Sn Sl Rb Km Jm Sb Mg) that have full names for screen readers. Monday first. Only days of the shown month.
+- A day with events: `blue-tint` background, `primary` text, and a dot under the number. It is a plain anchor to the first event covering that day in the list. Its accessible name has the full date and the number of events.
+- Every day in WIB covered by a multi-day event is marked. An event that ends exactly at midnight does not mark that day.
+- A day without events is plain text, not focusable.
+- Today has a visible ring and `aria-current="date"`, with or without events.
+- After a day is chosen, the target item is highlighted with `blue-tint` (`:target`) and is not hidden under the sticky header. The highlight also works when another day is chosen and with the browser Back button.
+
+### Selected days, sticky grid, and forced colors
+
+Added on 2026-12-31 after review of the grid.
+
+- While an event is highlighted in the list, every day it covers in the shown month is `primary` with `surface` text. It follows the URL hash, so it also works with Back, a direct link, and a new choice.
+- Screen readers hear ", dipilih" at the end of a chosen day's name.
+- Today keeps a ring when chosen: `primary-deep` outside, `surface` inside.
+- From 1024px the grid is sticky below the header while the list scrolls, ending with the list, so it never covers the footer. In a window shorter than 480px it is not sticky.
+- The grid uses proportional numerals.
+- Forced colors: today, days with events, chosen days, and focus stay distinct; rings are borders and outlines. The highlighted list item gets an outline instead of the tint.
+
+### States
+
+- Empty month: the grid stays, with the existing empty message and "Agenda berikutnya" in the list column.
+- Loading: the skeleton includes the grid.
+- Load error: the error and retry, and no grid, so that it never looks like a month without events.
+
+### Implementation notes
+
+- The highlight reaches 12px past the item on both sides, so no text moves. The "Hari ini" chip turns white on a highlighted item.
+- A day link copies the router's history state onto its new entry, so Back still works from the detail page. The list follows the fragment again when it is rendered after the browser looked for it (Back from another month, or a streamed first load).
+
+### Page and list
+
 ```
 360px, another month              1280px (page max 1200), another month
 ┌────────────────────────────┐    ┌──────────────────────────────────────────────────────────────────┐
 │ Header                     │    │ Header                                                           │
-│                            │    │                                                                  │
 │ Kalender Kegiatan          │    │ Kalender Kegiatan                                                │
 │ Januari 2027               │    │ Januari 2027          [Bulan ini] [‹ Sebelumnya] [Berikutnya ›]  │
 │ [‹]  [›]  [Bulan ini]      │    │ ──────────────────────────────────────────────────────────────── │
-│ ────────────────────────── │    │  18    Workshop Penulisan Proposal        Ruang Kelas 2        → │
-│  18   Workshop Penulisan  →│    │  Sen   13:30 - 16:00 WIB                  HIMA KEPERAWATAN       │
-│  Sen  Proposal             │    │ ──────────────────────────────────────────────────────────────── │
-│       13:30 - 16:00 WIB    │    │  20    Latihan Kepemimpinan               Wisma Pelatihan      → │
-│       Ruang Kelas 2        │    │  Rab   20 Jan 2027 08:00 -                UKM LDK IGI            │
-│       HIMA KEPERAWATAN     │    │        22 Jan 2027 16:00 WIB                                     │
-│ ────────────────────────── │    │ ──────────────────────────────────────────────────────────────── │
+│ ────────────────────────── │    │ Sn Sl Rb Km Jm Sb Mg      18   Workshop Penulisan Proposal    →  │
+│ Sn  Sl  Rb  Km  Jm  Sb  Mg │    │             1  2  3       Sen  13:30 - 16:00 WIB                 │
+│                  1   2   3 │    │  4  5  6  7  8  9 10           Ruang Kelas 2                     │
+│  …  18•  …                 │    │ 11 12 13 14 15 16 17           HIMA KEPERAWATAN                  │
+│ ────────────────────────── │    │ 18• …                                                            │
+│  18   Workshop Penulisan  →│    │                                                                  │
+│  Sen  Proposal             │    │                                                                  │
+│       13:30 - 16:00 WIB    │    │                                                                  │
+│       Ruang Kelas 2        │    │                                                                  │
+│       HIMA KEPERAWATAN     │    │                                                                  │
 │ Footer                     │    │ Footer                                                           │
 └────────────────────────────┘    └──────────────────────────────────────────────────────────────────┘
 
@@ -30,7 +73,7 @@ Current month: no "Bulan ini"; the arrows do not move.
   10    Rapat
   Kam   09:00 - 11:00 WIB  (Sudah lewat)
 
-Empty month
+Empty month (below the grid, or beside it)
   Belum ada agenda pada Maret 2027.
   Agenda berikutnya
   ────────────────────────────
@@ -40,8 +83,8 @@ Empty month
   ("Apr 2027" when the current year is not 2027)
 ```
 
-- **Hierarchy:** page title, month and navigation, then the items in order of `event_start`. The date (day number at the `display-mobile` size at every width, over the short day name) is the anchor on the left; the title follows; an arrow sits at the right edge of every item. At 1280px location and organizer move to a third column. Items are separated by 1px `border` lines, no cards.
-- **Components:** header and footer (step c); month navigation, agenda item, empty state, load error (new). The grid of `CalendarView` is removed.
+- **Hierarchy:** page title, month and navigation, the month grid, then the items in order of `event_start`. The date (day number at the `display-mobile` size at every width, over the short day name) is the anchor on the left; the title follows; an arrow sits at the right edge of every item. Location and organizer sit under the time at every width. Items are separated by 1px `border` lines, no cards.
+- **Components:** header and footer (step c); month navigation, month grid, agenda item, empty state, load error (new). `CalendarView` is removed.
 - **Month:** `?bulan=2027-01`. Missing or invalid: the current month in Asia/Jakarta. There is no `tanggal` parameter.
 - **"Bulan ini":** opens the current month and is hidden while it is shown. It sits left of the arrows from 768px and right of them below, so the arrows never move.
 - **Multi-day event:** one item in each month it touches, with its full range on two lines (start, then end). The date on the left is its start date; when it started in an earlier month, the left column also shows that month's short name.
