@@ -4,7 +4,7 @@ Goal: prove, not claim, that every access rule in the PRD is enforced by the dat
 
 ## How it works
 
-- Location: `tests/rls/*.test.mjs`, run with `npm run test:rls` (`node --test "tests/rls/*.test.mjs"`). Uses Node's built-in `node:test` and `node:assert` modules and the already-installed `@supabase/supabase-js`; no new dependencies.
+- Location: `tests/rls/*.test.mjs`, run with `npm run test:rls` (`node --test --test-concurrency=1 "tests/rls/*.test.mjs"`; one file at a time, because R-06 changes the role of a test account while it runs). Uses Node's built-in `node:test` and `node:assert` modules and the already-installed `@supabase/supabase-js`; no new dependencies.
 - Accounts: the seven accounts from prerequisite P2, credentials in `.env.test.local` (not committed). Variables used:
 
 | Variable | Account |
@@ -21,6 +21,7 @@ Goal: prove, not claim, that every access rule in the PRD is enforced by the dat
 - Test data is prefixed with `[UJI]` in the title or content. Tests clean up after themselves as far as policies allow; the remainder is cleaned by a human with `supabase/tests/bersihkan_data_uji.sql` (deletes rows prefixed `[UJI]`, run manually in the testing project's SQL editor).
 - A case passes only if the **denial** happens because of a database rule (error code 42501, a 0-row result, or an RPC error with an application code), not because the test has a typo. Every denial case has a paired success case with an authorized actor, so a denial cannot pass merely because the table is broken.
 - Time-bound cases (24-hour limit) hit the low limit through repeated calls instead of waiting for days.
+- The works quota counts submissions in a ledger that tests cannot clear. A default run adds at most one work per account, so it can be repeated the same day (up to 5 runs). The quota cases (R-22) fill accounts up and are opt-in, like R-02. A human resets the ledger with `supabase/tests/bersihkan_data_uji.sql`.
 - Each case is titled with its ID (e.g. `test('R-17 ...')`) so results can be traced back to this table.
 
 ## Test cases
@@ -57,14 +58,17 @@ Column **Side**: "uji" = run by `npm run test:rls`; "SQL" = run by a human in th
 | --- | --- | --- | --- | --- | --- |
 | R-20 | guest | add a work | rejected | AC-08 | uji |
 | R-21 | student A | add a work with status `disetujui` | rejected or forced to `menunggu` | AC-08 | uji |
-| R-22 | student A | submit a 6th work within 24 hours | rejected | AC-08 | uji |
+| R-22 | one account | submit a 6th work within 24 hours, also after deleting one; 8 inserts in parallel | rejected (`batas_karya`); at most 5 succeed. Opt-in: `TEST_KARYA_QUOTA=1` | AC-08 | uji |
 | R-23 | guest | read `works` | only `disetujui` | AC-09 | uji |
 | R-24 | student A | read `works` | approved ones, plus own | AC-09 | uji |
 | R-25 | student A | change `status` of own work | rejected | AC-10 | uji |
-| R-26 | student A | change and delete own work | succeeds while `menunggu` or `ditolak`; rejected when `disetujui` | AC-09 | uji |
+| R-26 | student A | change and delete own work | change succeeds only while `menunggu`; rejected when `ditolak` or `disetujui`. Delete succeeds while `menunggu` or `ditolak`; rejected when `disetujui` | AC-09 | uji |
 | R-27 | student A, ormawa officer A, BEM officer 1, super admin | `review_karya` | rejected for the first two; succeeds for the BEM officer and the super admin; rejecting without a reason is rejected | AC-10 | uji |
+| R-27a | BEM officer 1, super admin | withdraw a `disetujui` work | without a reason, or with a blank one, rejected (`alasan_wajib`); with a reason succeeds and a guest no longer reads it; a `ditolak` work cannot be decided again (`status_tidak_sesuai`) | AC-10 | uji |
+| R-27b | BEM officer 1, super admin | approve, reject, and withdraw their own work | each rejected (`karya_sendiri`); another reviewer succeeds on the same work. For withdrawal, another reviewer approves it first | AC-10 | uji |
 | R-28 | student A | upload to bucket `karya` | own path succeeds; B's path rejected; `.exe`, `.svg`, WebP, and files over 2 MB rejected | AC-07 | uji |
-| R-29 | guest | read files in bucket `karya` | rejected; a `menunggu` work is unreachable through any URL | AC-09 | uji |
+| R-28a | ormawa officer A | upload an 11th file that no work points at | rejected; succeeds again after one is removed | AC-07 | uji |
+| R-29 | guest | read files in bucket `karya` | only the file of a `disetujui` work; a `menunggu` or `ditolak` work is unreachable. A signed URL created before a withdrawal is not revoked by it | AC-09 | uji |
 
 ### Aspirations (Stage 3.3)
 

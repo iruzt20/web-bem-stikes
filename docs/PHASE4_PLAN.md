@@ -54,7 +54,7 @@ Fixed order: Calendar, Works (Karya), Aspirations, Consultations, then common pa
 | ID | Result | Specific gate | Review |
 | --- | --- | --- | --- |
 | T3.2.1 | Migration: `works` new structure (`pengunggah_id`, `judul`, `deskripsi`, `category_id`, `kontributor`, `isi_puisi`, `media_path`, `status`, `alasan_penolakan`, `reviewed_by`, `reviewed_at`); private bucket `karya` (PNG and JPG, 2 MB); table and storage policies; trigger for the limit of 5 per account per 24 hours and initial status forced to `menunggu`; RPC `review_karya` | R-20 through R-29 | Yes |
-| T3.2.2 | Thin storage module; file content checker (PNG and JPG magic bytes, not the extension or browser-supplied type); downscale images in the browser before upload (longest side 1,600 px); endpoints `POST /api/karya` (multipart), `PATCH` and `DELETE /api/karya/[id]`, `POST /api/karya/[id]/review`; editing a Rejected work returns its status to `menunggu` | `.exe`, `.svg`, WebP, files over 2 MB, and other people's paths are rejected; if the RPC fails after upload, the file is cleaned up | Yes |
+| T3.2.2 | Thin storage module; file content checker (PNG and JPG magic bytes, not the extension or browser-supplied type); downscale images in the browser before upload (longest side 1,600 px); endpoints `POST /api/karya` (multipart), `PATCH` and `DELETE /api/karya/[id]`, `POST /api/karya/[id]/review`; a work is edited only while `menunggu` (a Rejected work is final, PRD change 17); the review endpoint also withdraws an Approved work, with a required reason | `.exe`, `.svg`, WebP, files over 2 MB, and other people's paths are rejected; if the RPC fails after upload, the file is cleaned up | Yes |
 | T3.2.3 | Pages `/karya` (approved only), `/karya/[id]`, `/karya/baru`, `/karya/saya`, `/bem/karya`; the `/karya/baru` form shows this exact note (UI text stays in Indonesian): "maksimal ukuran unggahan file 2 MB. jika ukuran file melebihi batas maksimal, compress file terlebih dahulu" | AC-07, AC-08, AC-09, AC-10; AC-25 for these pages | Yes |
 
 ### 3.3 Aspirations (AC-11 through AC-14)
@@ -81,7 +81,7 @@ Cut-down fallback if time is tight, in order (only with human approval): BEM fee
 
 | ID | Result | Specific gate | Review |
 | --- | --- | --- | --- |
-| T3.5.1 | New home page (hero, nearest events, latest approved works), `/bem` with queue (`submitted` consultations, `menunggu` works, `diterima` aspirations), `/admin/kategori` | AC-27 | Yes |
+| T3.5.1 | New home page (hero, nearest events, latest approved works), `/bem` with queue (`submitted` consultations, `menunggu` works, `diterima` aspirations), `/admin/kategori`; also redesign `/masuk`, `/daftar`, and `/admin/pengguna` | AC-27 | Yes |
 | T3.5.2 | `/kebijakan-privasi` (draft labeled DRAF, awaiting P7), `GET /api/health` (reads one public row), security headers (basic CSP, `nosniff`, `frame-ancestors 'none'`, Referrer-Policy) | Headers visible in responses; CSP does not break pages | Yes |
 | T3.5.3 | 360 px responsive sweep, empty states, loading, and error messages on all new pages | AC-25 | No |
 

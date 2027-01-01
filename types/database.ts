@@ -105,6 +105,7 @@ export type Database = {
       categories: {
         Row: {
           aktif: boolean
+          bentuk: string | null
           created_at: string
           id: string
           jenis: string
@@ -114,6 +115,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           aktif?: boolean
+          bentuk?: string | null
           created_at?: string
           id?: string
           jenis: string
@@ -122,6 +124,7 @@ export type Database = {
         }
         Update: {
           aktif?: boolean
+          bentuk?: string | null
           created_at?: string
           id?: string
           jenis?: string
@@ -222,48 +225,103 @@ export type Database = {
         }
         Relationships: []
       }
-      works: {
+      work_submissions: {
         Row: {
-          admin_note: string | null
-          author_email: string
-          author_name: string
-          category: string
           created_at: string
-          description: string
-          file_path: string | null
-          id: string
-          reviewed_at: string | null
-          status: string
-          title: string
+          user_id: string
         }
         ComputedFields: never
         Insert: {
-          admin_note?: string | null
-          author_email: string
-          author_name: string
-          category: string
           created_at?: string
-          description: string
-          file_path?: string | null
-          id?: string
-          reviewed_at?: string | null
-          status?: string
-          title: string
+          user_id: string
         }
         Update: {
-          admin_note?: string | null
-          author_email?: string
-          author_name?: string
-          category?: string
           created_at?: string
-          description?: string
-          file_path?: string | null
-          id?: string
-          reviewed_at?: string | null
-          status?: string
-          title?: string
+          user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "work_submissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      works: {
+        Row: {
+          alasan_penolakan: string | null
+          category_id: string
+          created_at: string
+          deskripsi: string
+          id: string
+          isi_puisi: string | null
+          judul: string
+          kontributor: string
+          media_path: string | null
+          pengunggah_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          alasan_penolakan?: string | null
+          category_id: string
+          created_at?: string
+          deskripsi: string
+          id?: string
+          isi_puisi?: string | null
+          judul: string
+          kontributor: string
+          media_path?: string | null
+          pengunggah_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          alasan_penolakan?: string | null
+          category_id?: string
+          created_at?: string
+          deskripsi?: string
+          id?: string
+          isi_puisi?: string | null
+          judul?: string
+          kontributor?: string
+          media_path?: string | null
+          pengunggah_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "works_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "works_pengunggah_id_fkey"
+            columns: ["pengunggah_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "works_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -274,7 +332,20 @@ export type Database = {
       app_role: { Args: Record<PropertyKey, never>; Returns: string }
       hook_before_user_created: { Args: { event: Json }; Returns: Json }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      jumlah_file_karya_lepas: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       pastikan_profil: { Args: Record<PropertyKey, never>; Returns: undefined }
+      review_karya: {
+        Args: {
+          p_alasan?: string
+          p_id: string
+          p_status: string
+          p_updated_at: string
+        }
+        Returns: undefined
+      }
       ubah_role: {
         Args: { p_ormawa_id?: string; p_role: string; p_user_id: string }
         Returns: undefined

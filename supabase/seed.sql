@@ -1,6 +1,19 @@
 -- Data contoh untuk project TESTING saja. Semua judul berawalan [CONTOH].
 -- Jangan dijalankan di produksi.
 
+begin;
+
+-- Guard: a work titled neither [CONTOH] nor [UJI] means this database holds real
+-- data. The error aborts the transaction, so nothing in this file is applied.
+do $$
+begin
+  if exists (select 1 from public.works
+             where judul not like '[CONTOH]%' and judul not like '[UJI]%') then
+    raise exception 'dibatalkan: ada karya selain [CONTOH] dan [UJI]';
+  end if;
+end
+$$;
+
 insert into public.calendar_events (id, judul, deskripsi, event_start, event_end, lokasi, penyelenggara_id)
 select v.id::uuid, v.judul, 'Data contoh untuk pengujian.',
        v.mulai::timestamptz, v.selesai::timestamptz, '[CONTOH] ' || v.lokasi, o.id
@@ -25,10 +38,17 @@ from (values
 join public.ormawa o on o.kode = v.kode
 on conflict (id) do nothing;
 
-insert into public.works (id, title, author_name, author_email, category, description, status, reviewed_at)
-values
-  ('22000000-0000-4000-8000-000000000001', '[CONTOH] Puisi Contoh', 'Penulis Contoh', 'contoh@example.invalid', 'Puisi', 'Karya contoh untuk pengujian.', 'approved', now()),
-  ('22000000-0000-4000-8000-000000000002', '[CONTOH] Karya Menunggu Tinjauan', 'Penulis Contoh', 'contoh@example.invalid', 'Puisi', 'Karya contoh berstatus pending.', 'pending', null)
+-- Puisi saja: gambar butuh file di bucket karya. Pengunggah diambil dari akun
+-- uji yang sudah ada (mahasiswa tertua). Kuota harian tidak berlaku di SQL editor.
+insert into public.works (id, pengunggah_id, judul, deskripsi, category_id, kontributor, isi_puisi, status, reviewed_at)
+select v.id::uuid, p.id, v.judul, 'Data contoh untuk pengujian.', c.id, 'Penulis Contoh',
+       'Baris puisi contoh.', v.status, v.ditinjau
+from (values
+  ('22000000-0000-4000-8000-000000000001', '[CONTOH] Puisi Contoh', 'disetujui', now()),
+  ('22000000-0000-4000-8000-000000000002', '[CONTOH] Karya Menunggu Tinjauan', 'menunggu', null::timestamptz)
+) as v (id, judul, status, ditinjau)
+cross join (select id from public.categories where jenis = 'karya' and bentuk = 'puisi' limit 1) as c
+cross join (select id from public.profiles where role = 'mahasiswa' order by created_at limit 1) as p
 on conflict (id) do nothing;
 
 insert into public.aspirations (id, author_name, anonymous, category, target_unit, message, status, reviewed_at)
@@ -36,3 +56,5 @@ values
   ('33000000-0000-4000-8000-000000000001', null, true, 'Fasilitas', 'BEM KM', '[CONTOH] Aspirasi contoh yang sudah disetujui.', 'approved', now()),
   ('33000000-0000-4000-8000-000000000002', null, true, 'Akademik', 'BEM KM', '[CONTOH] Aspirasi contoh yang masih menunggu.', 'pending', null)
 on conflict (id) do nothing;
+
+commit;

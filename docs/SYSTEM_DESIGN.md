@@ -47,7 +47,7 @@ Next.js 16 on Vercel serves the UI and API, Supabase stores accounts, data, and 
 **Changes from what I stated earlier**
 
 - **File upload through a Route Handler**, not directly from the browser. The 3 MB limit fits within the free hosting's request limit (verified 21 Dec: 4.5 MB per request limit), and the server can check file content before it is stored.
-- **Editing a Rejected work** returns its status to Waiting so it is reviewed again. This complements the PRD assumption that a Rejected work can only be sent as new.
+- **A Rejected work is final** (PRD change 17). The owner cannot edit it, only delete it or submit a new work. BEM Officers and the Super Admin may withdraw an Approved work to Rejected with a required reason.
 - **Retention counted from submit** risks deleting files of items still in progress; a proposed handling is in the Risks section.
 
 ## System architecture
@@ -124,7 +124,7 @@ Login uses Supabase Auth email and password; access rights are determined by the
 | Table | Public | Student | Ormawa Officer | BEM Officer | Super Admin |
 | --- | --- | --- | --- | --- | --- |
 | `events` | S | S | S | S, I, U, D | S, I, U, D |
-| `works` | S (disetujui) | S (disetujui + own), I (status menunggu), U and D own while menunggu or ditolak | same as Student | S all; decision through RPC | same as BEM |
+| `works` | S (disetujui) | S (disetujui + own), I (status menunggu), U own while menunggu, D own while menunggu or ditolak | same as Student | S all; decision through RPC | same as BEM |
 | `aspirations` | - | S own; submit through RPC | same as Student | S all, U status and response | same as BEM |
 | `aspiration_senders` | - | S own row | S own row | - | - |
 | `consultations` | - | - | S own ormawa's; write through RPC | S all; write through RPC | S all; review and decide through RPC (same reviewer rights as BEM); release reviewer through RPC |
@@ -150,7 +150,7 @@ Eight database functions hold every change that has rules; each checks the calle
 | `resubmit_konsultasi` | Ormawa Officer of the same ormawa | Status rejected, `terkunci` false, `resubmit_count` < 3; new file exists | `resubmit_count` + 1, status returns to review with the same reviewer, history resubmitted |
 | `lepas_reviewer` | Super Admin | Status review | Status submitted, `reviewer_id` empty, `resubmit_count` unchanged, history reviewer_dilepas |
 | `kirim_aspirasi` | All logged-in accounts | Content 10 to 2,000 characters; max. 5 aspirations per account per 24 hours (proposed) | `aspirations` and `aspiration_senders` rows created in one transaction |
-| `review_karya` | BEM Officer, Super Admin | Status menunggu; Ditolak requires a reason | Status, `reviewed_by`, `reviewed_at` |
+| `review_karya` | BEM Officer, Super Admin, never on their own work | menunggu to disetujui or ditolak; disetujui to ditolak (withdrawal); ditolak requires a reason; the work was not edited since the reviewer read it | Status, `alasan_penolakan`, `reviewed_by`, `reviewed_at` |
 | `ubah_role` | Super Admin | Role pengurus_ormawa requires `ormawa_id`, other roles must not have one; must not demote the last Super Admin | `profiles` row changes |
 
 **File checks inside functions.** Functions that receive a file check that the object really exists in `storage.objects` in the expected bucket and path, so a client cannot register another person's path.
@@ -171,8 +171,12 @@ Two private buckets in Supabase Storage; there is no fixed URL to a file, only s
 | Path | `{user_id}/{work_id}/{uuid}.{ext}` | `{ormawa_id}/{consultation_id}/{uuid}.{ext}` |
 | Read | Owner, BEM Officer, Super Admin; public only for Approved works | Owning ormawa, BEM Officer, Super Admin |
 | Add | The account owning the path | Ormawa Officer at their ormawa's path; feedback files: a BEM Officer or the Super Admin acting as the item's reviewer |
-| Change and delete | Owner (while the work is not yet approved) | None; files are never overwritten |
+| Change and delete | Never changed; the owner deletes a file only when no work points at it | None; files are never overwritten |
 | Signed URL | 1 hour (gallery) | 60 seconds, created per click |
+
+**Upload cap in `karya`.** An account may have at most 10 files in its folder that no work points at (`jumlah_file_karya_lepas()` in the insert policy). The count is not locked, so parallel uploads can pass it by a few. A refusal is an ordinary row-level security error, so the upload endpoint must give it its own message.
+
+**Signed URLs are not revoked.** Guests can read the file of an Approved work, so anyone with the anon key can create a signed URL with any lifetime. It keeps working after the work is withdrawn, until it expires or the file is deleted.
 
 **Checks in the Route Handler before a file is stored**
 
@@ -223,7 +227,7 @@ The role check in the proxy only redirects the display: guests on `/admin` and `
 | --- | --- | --- |
 | `POST /api/kegiatan`, `PATCH` and `DELETE /api/kegiatan/[id]` | BEM Officer, Super Admin | Direct write (RLS) |
 | `POST /api/karya` (multipart) | Login | Upload + insert (RLS) |
-| `PATCH` and `DELETE /api/karya/[id]` | Owner | Direct write (RLS); editing a Rejected work returns the status to menunggu |
+| `PATCH` and `DELETE /api/karya/[id]` | Owner | Direct write (RLS); PATCH only while menunggu, DELETE while menunggu or ditolak |
 | `POST /api/karya/[id]/review` | BEM Officer, Super Admin | RPC `review_karya` |
 | `POST /api/aspirasi` | Login | RPC `kirim_aspirasi` |
 | `PATCH /api/aspirasi/[id]` | BEM Officer, Super Admin | Direct write (RLS): status and response |
@@ -335,7 +339,7 @@ Every point has a test gate. The next point is not worked on before its gate pas
 
 #### 4. Buckets do not match and upload is open
 
-- **Fix.** Buckets `karya` and `konsultasi`, both private, with `file_size_limit` and `allowed_mime_types` on each bucket (karya: PNG and JPG, 2 MB; konsultasi: ormawa documents 3 MB, feedback PDF 2 MB). `storage.objects` policy: upload only `authenticated`, the path must start with `auth.uid()/`; read through a signed URL from the server. Buckets `works-files`, `bem-documents`, and `bem-gallery` are not created in the new baseline; in production the old buckets are kept, but the policy opening upload to anon is revoked in stage 6.
+- **Fix.** Buckets `karya` and `konsultasi`, both private, with `file_size_limit` and `allowed_mime_types` on each bucket (karya: PNG and JPG, 2 MB; konsultasi: ormawa documents 3 MB, feedback PDF 2 MB). `storage.objects` policy: upload only `authenticated`; read through a signed URL from the server. In `karya` the first path segment is `auth.uid()`. In `konsultasi` the path is `{ormawa_id}/{consultation_id}/{uuid}.{ext}`: an Ormawa Officer uploads only under `app_ormawa()`, and a feedback PDF is uploaded only by the reviewer of that consultation, under that item's path. Buckets `works-files`, `bem-documents`, and `bem-gallery` are not created in the new baseline; in production the old buckets are kept, but the policy opening upload to anon is revoked in stage 6.
 - **Upload mitigation.** Vercel Hobby serverless functions limit the request body size (about 4.5 MB; verified against Vercel documentation in stage 3). A 3 MB file still fits. If an upload through the route is truncated or rejected, use a signed upload URL so the browser uploads directly to Supabase without passing through Vercel. If the bucket rejects a file type, check the MIME type sent by the browser.
 - **Capacity mitigation.** The free plan provides 1 GB. With 13 ormawa × 40 submissions = 520 submissions per semester, all at 3 MB would use about 1.5 GB; an average of 1 MB about 0.5 GB. Monitor usage monthly; at 70% delete Approved items older than 6 months; Cloudflare R2 is not used in the MVP; if the quota is nearly full, review again with BEM.
 

@@ -46,11 +46,13 @@ expected_writes (role_name, relname, privilege, columns, status) as (
     ('authenticated', 'profiles', 'UPDATE', 'nama_lengkap', 'OK'),
     ('authenticated', 'ormawa', 'INSERT', 'aktif,kode,nama', 'OK'),
     ('authenticated', 'ormawa', 'UPDATE', 'aktif,kode,nama', 'OK'),
-    ('authenticated', 'categories', 'INSERT', 'aktif,jenis,nama', 'OK'),
-    ('authenticated', 'categories', 'UPDATE', 'aktif,jenis,nama', 'OK'),
-    -- Old open submission (T3.2.1 and T3.3.1 replace these tables).
-    ('anon', 'works', 'INSERT', 'author_email,author_name,category,description,file_path,title', 'SEMENTARA'),
-    ('authenticated', 'works', 'INSERT', 'author_email,author_name,category,description,file_path,title', 'SEMENTARA'),
+    ('authenticated', 'categories', 'INSERT', 'aktif,bentuk,jenis,nama', 'OK'),
+    ('authenticated', 'categories', 'UPDATE', 'aktif,bentuk,jenis,nama', 'OK'),
+    -- Rows limited by RLS to the owner; status changes only through review_karya.
+    ('authenticated', 'works', 'INSERT', 'category_id,deskripsi,id,isi_puisi,judul,kontributor,media_path', 'OK'),
+    ('authenticated', 'works', 'UPDATE', 'category_id,deskripsi,isi_puisi,judul,kontributor,media_path', 'OK'),
+    ('authenticated', 'works', 'DELETE', '*', 'OK'),
+    -- Old open submission (T3.3.1 replaces this table).
     ('anon', 'aspirations', 'INSERT', 'anonymous,author_name,category,message,target_unit', 'SEMENTARA'),
     ('authenticated', 'aspirations', 'INSERT', 'anonymous,author_name,category,message,target_unit', 'SEMENTARA'),
     -- Rows limited by RLS to BEM officers and the super admin.
@@ -97,10 +99,14 @@ expected_functions (signature, anon_execute, auth_execute, status) as (
     ('app_ormawa()', false, true, 'OK'),
     ('app_role()', false, true, 'OK'),
     ('atur_updated_at()', false, false, 'OK'),
+    ('batasi_karya()', false, false, 'OK'),
     ('handle_new_user()', false, false, 'OK'),
     ('hook_before_user_created(jsonb)', false, false, 'OK'),
     ('is_admin()', true, true, 'SEMENTARA'),
+    ('jumlah_file_karya_lepas()', false, true, 'OK'),
     ('pastikan_profil()', false, true, 'OK'),
+    ('periksa_karya()', false, false, 'OK'),
+    ('review_karya(uuid,text,timestamp with time zone,text)', false, true, 'OK'),
     ('ubah_role(uuid,text,uuid)', false, true, 'OK')
 ),
 actual_functions as (
@@ -192,6 +198,15 @@ kolom_tertutup as (
               then 'bisa dibaca' else 'tertutup' end as temuan,
          case when has_column_privilege(r.role_name, 'public.calendar_events', 'dibuat_oleh', 'SELECT')
               then 'GAGAL' else 'OK' end as status
+  from roles r
+  union all
+  -- Nor is works.reviewed_by.
+  select 'R-24',
+         format('%s SELECT works.reviewed_by', r.role_name),
+         case when has_column_privilege(r.role_name, 'public.works', 'reviewed_by', 'SELECT')
+              then 'bisa dibaca' else 'tertutup' end,
+         case when has_column_privilege(r.role_name, 'public.works', 'reviewed_by', 'SELECT')
+              then 'GAGAL' else 'OK' end
   from roles r
 )
 
