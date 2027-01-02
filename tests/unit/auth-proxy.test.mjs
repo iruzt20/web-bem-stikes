@@ -68,6 +68,23 @@ test("the calendar pages do not contact Auth, even with an expired session", asy
   assert.equal(calls, 0);
 });
 
+test("public works pages do not contact Auth; the form and own works are still checked", async () => {
+  answer = 503;
+  calls = 0;
+  for (const path of ["/karya", "/karya/22000000-0000-4000-8000-000000000001"]) {
+    const response = await proxy(request(path, { cookie: expiredCookie() }));
+    assert.deepEqual(response.headers.getSetCookie(), []);
+    assert.equal(forwarded(response, HEADER), null, path);
+  }
+  assert.equal(calls, 0);
+  for (const path of ["/karya/baru", "/karya/saya"]) {
+    calls = 0;
+    const response = await proxy(request(path, { cookie: expiredCookie() }));
+    assert.ok(calls > 0, path);
+    assert.equal(forwarded(response, HEADER), "1", path);
+  }
+});
+
 test("Auth 503: marked unavailable within the limit, no redirect, a late setAll is ignored", async () => {
   answer = 503;
   const start = Date.now();

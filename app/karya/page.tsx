@@ -1,23 +1,21 @@
-import Link from "next/link";
-import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { DaftarKarya } from "@/components/karya/DaftarKarya";
+import { MemuatDaftar } from "@/components/karya/Memuat";
+import { Halaman } from "@/components/kegiatan/Halaman";
+import { nomorHalaman } from "@/lib/karya/tampil";
 
-// Placeholder until the works pages are built (T3.2.3).
-export default function KaryaPage() {
+export const metadata: Metadata = { title: "Karya Mahasiswa | BEM KM STIKes Dharma Husada" };
+
+export default async function HalamanKarya({ searchParams }: PageProps<"/karya">) {
+  const halaman = nomorHalaman((await searchParams).halaman);
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800">
-      <SiteHeader />
-      <main id="konten" className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-        <h1 className="text-3xl font-bold leading-tight text-slate-900 sm:text-4xl">
-          Karya Mahasiswa
-        </h1>
-        <p className="mt-3 text-sm leading-6 text-slate-600">
-          Halaman karya sedang diperbarui dan belum dapat digunakan.
-        </p>
-        <Link href="/" className="mt-6 inline-block text-sm font-semibold text-blue-700 underline">
-          Kembali ke beranda
-        </Link>
-      </main>
-      <SiteFooter />
-    </div>
+    <Halaman>
+      <h1 className="border-b border-border pb-5 text-headline">Karya Mahasiswa</h1>
+      {/* Keyed so the skeleton shows again when the page changes. */}
+      <Suspense key={halaman} fallback={<MemuatDaftar />}>
+        <DaftarKarya halaman={halaman} />
+      </Suspense>
+    </Halaman>
   );
 }

@@ -244,6 +244,20 @@ T3.1.2 (steps a, b, c, c-auth, c-grid, d, e) is closed. The evidence comes from 
 - **Commit:** `feat(api): API karya dengan pemeriksaan file dan uji (T3.2.2)`.
 - **Needs human review:** done, approved on 2027-01-02.
 
+## T3.2.3 — Works pages, commits 1 and 2: specification and public pages (2027-01-02)
+- **Result:** `/karya` and `/karya/[id]` show approved works to everyone; the specification is in `docs/design/specs/karya.md`. The form, own works, and review pages are not built yet.
+- **Decisions at specification approval:** as proposed for edit and delete in `/karya/saya`, no session check on the public pages, no category filter, the cover leads a poem in the list, and the PRD note word for word; approval gets a confirmation dialog; public data is cached for 30 minutes with the anon client.
+- **Files:** `docs/design/specs/karya.md`, `app/karya/{page.tsx,[id]/page.tsx,[id]/not-found.tsx}`, `components/karya/{DaftarKarya,Gambar,Memuat}.tsx`, `lib/karya/{baca,tampil}.ts`, `components/kegiatan/GagalMuat.tsx` (message prop), `lib/auth/roles.ts` (session-free paths), `app/api/karya/[id]/review/route.ts` (clears the cache), `tests/unit/{karya-tampil,auth-limit,auth-proxy}.test.mjs`, `tests/api/karya.test.mjs`, `docs/{SYSTEM_DESIGN,PROGRESS}.md`
+- **Gates:** `test:unit` 98/98, `test:api` 22/22, `test:rls` 37 passed and 3 skipped (opt-in), lint 0 errors (4 known warnings), tsc ok, build ok. `/karya` and three details in headless Edge at 360, 768, and 1280px: no horizontal scroll, every image loaded; empty page, not found, loading, load error, and failed image checked; the Impeccable detector reported nothing on the list and two details. `test:auth` not run: it does not exercise the changed paths, which `tests/unit/auth-proxy.test.mjs` covers.
+- **Display changes after review:** on desktop a work image on the detail page is at most 80% of the viewport height, never cropped; the ellipsis of a poem excerpt sits at the end of the last visible line.
+- **Found during the gate:** "Muat ulang gambar" did nothing within a cache window, because the page returns the same URL; it now also loads the image again.
+- **Test change:** the work of `test:api` now belongs to the second BEM officer, so that it and `test:rls` do not share one quota.
+- **Sample works on testing (kept):** `[CONTOH]` two illustrations and one poem with a cover, approved, made through the API.
+- **Cache race (accepted for now):** a read in progress during a withdrawal can stay cached until its window ends (at most 30 minutes), so the withdrawn work can still be shown. A new review decision or the next window clears it.
+- **Known limits:** a not-found work answers with status 200, because the page is streamed (as `/kegiatan/[id]` does).
+- **Commit:** `docs: spesifikasi halaman karya (T3.2.3)` and `feat(karya): daftar dan detail karya publik (T3.2.3)`.
+- **Needs human review:** done, approved on 2027-01-02; the design of `/karya` and the detail page is accepted (`DESIGN_REVIEW.md`).
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.

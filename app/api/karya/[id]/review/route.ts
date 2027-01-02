@@ -1,10 +1,11 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import type { NextRequest } from "next/server";
 import { isUuid } from "@/lib/admin/role-change";
 import { jsonData, jsonDenied, jsonError, rpcError } from "@/lib/api/responses";
 import { isSameOrigin } from "@/lib/api/same-origin";
 import { requireRole } from "@/lib/auth/require-role";
 import { BEM_ROLES } from "@/lib/auth/roles";
+import { TAG_KARYA } from "@/lib/karya/baca";
 import { parseReview } from "@/lib/karya/input";
 
 // Approve, reject or withdraw a work. The RPC review_karya holds the rules.
@@ -29,9 +30,10 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/karya/[
   });
   if (error) return rpcError(error);
 
+  // The public list, detail and signed URLs are cached: expire them now, so a
+  // withdrawn work is gone on the next request.
+  revalidateTag(TAG_KARYA, { expire: 0 });
   revalidatePath("/");
-  revalidatePath("/karya");
-  revalidatePath(`/karya/${id}`);
 
   return jsonData({ id, status });
 }

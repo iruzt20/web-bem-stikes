@@ -37,7 +37,7 @@ export function HasilMuat({ label, children }: { label: string; children: ReactN
   );
 }
 
-export function GagalMuat() {
+export function GagalMuat({ pesan = "Agenda tidak dapat dimuat." }: { pesan?: string }) {
   const router = useRouter();
   const [mencoba, mulai] = useTransition();
   // Still showing the error after a retry: it failed.
@@ -47,7 +47,7 @@ export function GagalMuat() {
 
   return (
     <div role="alert" className="py-10">
-      <p className="text-body">Agenda tidak dapat dimuat.</p>
+      <p className="text-body">{pesan}</p>
       {/* aria-disabled keeps the focus on the button while it retries. */}
       <button
         type="button"

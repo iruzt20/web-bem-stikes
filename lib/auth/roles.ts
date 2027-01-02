@@ -36,15 +36,15 @@ const isUnder = (pathname: string, base: string) => pathname === base || pathnam
 /** Request header that only proxy.ts may set; see lib/auth/require-role.ts. */
 export const AUTH_UNAVAILABLE_HEADER = "x-auth-unavailable";
 
-const UUID_PAGE = /^\/kegiatan\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_PAGE = /^\/(kegiatan|karya)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Pages that never read the session, so proxy.ts does no session work for them:
- * exactly /kegiatan and /kegiatan/[id]. The id must be a UUID, so a page added
- * under /kegiatan later is not skipped by accident.
+ * exactly /kegiatan, /karya and their /[id] pages. The id must be a UUID, so
+ * /karya/baru, /karya/saya and any page added later are not skipped.
  */
 export function isSessionFreePath(pathname: string): boolean {
-  return pathname === "/kegiatan" || UUID_PAGE.test(pathname);
+  return pathname === "/kegiatan" || pathname === "/karya" || UUID_PAGE.test(pathname);
 }
 
 /** Paths where proxy.ts redirects some visitors. */
