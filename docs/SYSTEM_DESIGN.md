@@ -174,7 +174,7 @@ Two private buckets in Supabase Storage; there is no fixed URL to a file, only s
 | Change and delete | Never changed; the owner deletes a file only when no work points at it | None; files are never overwritten |
 | Signed URL | 1 hour (gallery) | 60 seconds, created per click |
 
-**Upload cap in `karya`.** An account may have at most 10 files in its folder that no work points at (`jumlah_file_karya_lepas()` in the insert policy). The count is not locked, so parallel uploads can pass it by a few. A refusal is an ordinary row-level security error, so the upload endpoint must give it its own message.
+**Upload cap in `karya`.** An account may have at most 10 files in its folder that no work points at (`jumlah_file_karya_lepas()` in the insert policy). The count is not locked, so parallel uploads can pass it by a few. A refusal is an ordinary row-level security error, so the upload endpoint must give it its own message. When the cap is reached, the endpoint removes the caller's unused files older than one hour and retries once.
 
 **Signed URLs are not revoked.** Guests can read the file of an Approved work, so anyone with the anon key can create a signed URL with any lifetime. It keeps working after the work is withdrawn, until it expires or the file is deleted.
 
@@ -184,6 +184,9 @@ Two private buckets in Supabase Storage; there is no fixed URL to a file, only s
 - File content matches its type (magic bytes): PNG, JPG, `%PDF-`, and DOCX (ZIP archive with `word/document.xml`). The extension and the type sent by the browser are not trusted on their own.
 - The original file name is stored only as display text (sanitized); the name in storage is always a `uuid` + extension from the detected type.
 - Dangerous formats such as `.docm` are rejected.
+- Images are rebuilt from an allowlist before storage, without re-encoding. JPG keeps the parts needed to decode it, a JFIF header without thumbnail, the ICC profile, the Adobe segment, and the orientation tag; PNG keeps the critical chunks and the color, transparency, and pixel size chunks. EXIF (GPS included), XMP, comments, and data after the end of the image are dropped. A malformed file is refused.
+
+These checks run in the Route Handler only. A direct upload to Storage with the anon key skips them (open issue in `docs/PROGRESS.md`).
 
 **Serving.** DOCX can only be downloaded, never rendered on a page. PDF is rendered in the browser by pdf.js into page images. Approved work images are fetched through a signed URL from a Server Component.
 
@@ -227,7 +230,7 @@ The role check in the proxy only redirects the display: guests on `/admin` and `
 | --- | --- | --- |
 | `POST /api/kegiatan`, `PATCH` and `DELETE /api/kegiatan/[id]` | BEM Officer, Super Admin | Direct write (RLS) |
 | `POST /api/karya` (multipart) | Login | Upload + insert (RLS) |
-| `PATCH` and `DELETE /api/karya/[id]` | Owner | Direct write (RLS); PATCH only while menunggu, DELETE while menunggu or ditolak |
+| `PATCH` (multipart) and `DELETE /api/karya/[id]` | Owner | Direct write (RLS); PATCH only while menunggu, DELETE while menunggu or ditolak |
 | `POST /api/karya/[id]/review` | BEM Officer, Super Admin | RPC `review_karya` |
 | `POST /api/aspirasi` | Login | RPC `kirim_aspirasi` |
 | `PATCH /api/aspirasi/[id]` | BEM Officer, Super Admin | Direct write (RLS): status and response |

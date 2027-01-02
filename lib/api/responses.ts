@@ -22,6 +22,24 @@ const ERRORS = {
   selesai_sebelum_mulai: [422, "Waktu selesai tidak boleh sebelum waktu mulai.", "eventEnd"],
   lokasi_tidak_valid: [422, "Isi lokasi, maksimal 150 karakter.", "lokasi"],
   penyelenggara_tidak_valid: [422, "Pilih penyelenggara yang aktif.", "penyelenggaraId"],
+  deskripsi_karya_tidak_valid: [422, "Isi deskripsi, maksimal 2.000 karakter.", "deskripsi"],
+  kontributor_tidak_valid: [422, "Isi kontributor, maksimal 200 karakter.", "kontributor"],
+  kategori_tidak_valid: [422, "Pilih kategori karya yang tersedia.", "categoryId"],
+  isi_puisi_tidak_valid: [422, "Isi puisi maksimal 5.000 karakter.", "isiPuisi"],
+  isi_puisi_wajib: [422, "Isi teks puisi.", "isiPuisi"],
+  isi_puisi_tidak_boleh: [422, "Karya gambar tidak memakai teks puisi.", "isiPuisi"],
+  gambar_wajib: [422, "Unggah gambar karya.", "file"],
+  file_tidak_valid: [422, "File tidak valid. Gunakan gambar PNG atau JPG.", "file"],
+  file_terlalu_besar: [422, "Ukuran file maksimal 2 MB.", "file"],
+  batas_karya: [409, "Batas 5 karya per 24 jam tercapai."],
+  batas_file_karya: [409, "Terlalu banyak file belum terpakai. Coba lagi dalam satu jam."],
+  karya_sendiri: [403, "Anda tidak bisa mereview karya sendiri."],
+  alasan_wajib: [422, "Isi alasan penolakan.", "alasan"],
+  alasan_tidak_valid: [422, "Alasan maksimal 1.000 karakter.", "alasan"],
+  status_tidak_valid: [422, "Keputusan tidak dikenal.", "status"],
+  status_tidak_sesuai: [409, "Status karya tidak memungkinkan tindakan ini."],
+  berubah: [409, "Karya sudah diubah. Muat ulang lalu periksa lagi."],
+  karya_tidak_ada: [404, "Data tidak ditemukan."],
   kesalahan_server: [500, "Terjadi kesalahan. Coba lagi."],
   layanan_masuk_bermasalah: [503, "Layanan masuk sedang bermasalah. Coba lagi."],
 } as const;
@@ -64,6 +82,11 @@ const CONSTRAINTS: Record<string, ErrorCode> = {
   calendar_events_lokasi_check: "lokasi_tidak_valid",
   calendar_events_waktu_check: "selesai_sebelum_mulai",
   calendar_events_penyelenggara_id_fkey: "penyelenggara_tidak_valid",
+  works_judul_check: "judul_tidak_valid",
+  works_deskripsi_check: "deskripsi_karya_tidak_valid",
+  works_kontributor_check: "kontributor_tidak_valid",
+  works_isi_puisi_check: "isi_puisi_tidak_valid",
+  works_category_id_fkey: "kategori_tidak_valid",
 };
 
 const REQUIRED_COLUMNS: Record<string, ErrorCode> = {
@@ -73,6 +96,16 @@ const REQUIRED_COLUMNS: Record<string, ErrorCode> = {
   penyelenggara_id: "penyelenggara_tidak_valid",
 };
 
+// Errors the triggers of a directly written table raise by name.
+const RAISED: readonly string[] = [
+  "batas_karya",
+  "kategori_tidak_valid",
+  "isi_puisi_wajib",
+  "isi_puisi_tidak_boleh",
+  "gambar_wajib",
+  "file_tidak_valid",
+];
+
 /**
  * Maps a PostgREST error from a direct table read or write. Constraint and data
  * errors become a 422 for the field concerned; the database text is never sent.
@@ -80,6 +113,7 @@ const REQUIRED_COLUMNS: Record<string, ErrorCode> = {
 export function databaseError(error: DatabaseError) {
   const code = error.code ?? "";
   if (code === "42501") return jsonError("tidak_berwenang");
+  if (code === "P0001" && RAISED.includes(error.message)) return jsonError(error.message as ErrorCode);
   // 22xxx: invalid data; 23xxx: broken constraint.
   if (!code.startsWith("22") && !code.startsWith("23")) return jsonError("kesalahan_server");
 

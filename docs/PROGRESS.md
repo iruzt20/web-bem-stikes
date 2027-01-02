@@ -232,6 +232,18 @@ T3.1.2 (steps a, b, c, c-auth, c-grid, d, e) is closed. The evidence comes from 
 - **Commit:** `feat(db): karya mahasiswa, bucket, dan review_karya (T3.2.1)`.
 - **Needs human review:** done, approved on 2027-01-01.
 
+## T3.2.2 — Works API (2027-01-02)
+- **Result:** `POST /api/karya`, `PATCH` and `DELETE /api/karya/[id]`, and `POST /api/karya/[id]/review`. No migration, no new dependency. No page uses them yet.
+- **Decisions at plan approval:** photo metadata is removed on the server with an allowlist (JPG and PNG); at the cap of 10 unused files, the caller's unused files older than one hour are removed and the upload is retried once; the browser downscaling and the signed URL function move to T3.2.3; the works part of `/api/admin/moderate` and its Resend code are removed.
+- **Files:** `app/api/karya/{route.ts,[id]/route.ts,[id]/review/route.ts}`, `lib/karya/{berkas,input,storage}.ts`, `lib/api/{baca-multipart,responses}.ts`, `app/api/admin/moderate/route.ts`, `tests/api/{karya.test,kegiatan.test,session}.mjs`, `tests/unit/{karya-berkas,karya-input,karya-storage}.test.mjs`, `package.json` (`test:api` runs one file at a time), `docs/{SYSTEM_DESIGN,PHASE4_PLAN,PROGRESS}.md`
+- **Gates:** `test:unit` 94/94, `test:api` 22/22 (local production server, testing project), `test:rls` 37 passed, 0 failed, 3 skipped (R-02 and R-22, opt-in), lint 0 errors (4 known warnings), tsc ok, build ok. `[CONTOH]` rows unchanged. No page was changed, so no 360 px check.
+- **Not proven live:** removing files older than one hour at the cap (a test cannot age a file; covered with a stand-in client in `tests/unit/karya-storage.test.mjs`), and a `PATCH` that loses the race with a review (the file cleanup it shares with a refused write is proven in K-08).
+- **Quota:** one `test:api` run adds one work for `bem1`; requests that are refused do not count.
+- **Other notes:** `resend` is still in `package.json` (T4.1). The remaining aspiration part of `/api/admin/moderate` requires the role `admin`, which no longer exists, so it refuses everyone. A PNG with several frames keeps only the first.
+- **Fix after review:** `PATCH` with only an unchanged `isiPuisi` sent an empty update and answered a false 409 `berubah`; it now always sends `isi_puisi` (case added to K-09, which failed without the fix).
+- **Commit:** `feat(api): API karya dengan pemeriksaan file dan uji (T3.2.2)`.
+- **Needs human review:** done, approved on 2027-01-02.
+
 ## Dashboard settings applied to the testing project (replicate in production at Stage 6)
 - [ ] Before User Created hook = `public.hook_before_user_created` (enabled).
 - [ ] CAPTCHA protection ON with Cloudflare Turnstile. Testing uses Cloudflare's always-pass TEST secret (`1x0000000000000000000000000000000AA`) and test site key (`1x00000000000000000000AA`, env `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Vercel scope Preview only). Production MUST use real Turnstile keys, and the CAPTCHA must be verified once with a real sign-up in the production smoke test.
@@ -241,6 +253,7 @@ T3.1.2 (steps a, b, c, c-auth, c-grid, d, e) is closed. The evidence comes from 
 - [ ] Email provider: Confirm email is ON (proven by the live test).
 
 ## Open issues
+- **Direct Storage upload skips the server checks (accepted risk, T3.2.2).** A signed-in account can upload to its own folder in bucket `karya` with the anon key, and point its own waiting work at that file through PostgREST. The magic byte check and the metadata removal of `/api/karya` are then not applied; the bucket checks only the declared type and the 2 MB size. The bucket is private and a work is public only after review. Closing it needs a server-only upload path or a check outside the database.
 - Server-side minimum password length (should be 8) could not be located in the dashboard and is unverified; the form enforces 8. Verify before Stage 6.
 - Vercel Preview is behind Vercel Authentication, so confirmation links open only in a browser signed in to Vercel; test accounts of other people need protection disabled or a production URL (decide at UAT).
 - Email scanners (for example Safe Links on campus email) may consume the confirmation link before the user clicks; test with a campus address at UAT.

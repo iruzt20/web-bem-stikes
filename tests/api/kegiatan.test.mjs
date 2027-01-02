@@ -3,10 +3,10 @@
 // "[UJI] API" and removed; one unused ormawa is deactivated and restored.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { createServerClient } from "@supabase/ssr";
 import { databaseError } from "../../lib/api/responses.ts";
 import { filterBulan } from "../../lib/kegiatan/bulan.ts";
-import { accountClient, CAPTCHA_TOKEN, guestClient, skipReason, testVariable } from "../rls/helpers.mjs";
+import { accountClient, guestClient, skipReason, testVariable } from "../rls/helpers.mjs";
+import { signInCookie } from "./session.mjs";
 import { assertLocalTarget } from "./target.mjs";
 
 const ORIGIN = assertLocalTarget(
@@ -23,28 +23,6 @@ const PREFIX = "[UJI] API";
 
 const cookies = {};
 let bem; // organizer id
-
-// The Cookie header of a signed-in browser.
-async function signInCookie(prefix) {
-  const jar = new Map();
-  const client = createServerClient(
-    testVariable("NEXT_PUBLIC_SUPABASE_URL"),
-    testVariable("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
-    {
-      cookies: {
-        getAll: () => [...jar].map(([name, value]) => ({ name, value })),
-        setAll: (list) => list.forEach(({ name, value }) => jar.set(name, value)),
-      },
-    },
-  );
-  const { error } = await client.auth.signInWithPassword({
-    email: testVariable(`${prefix}_EMAIL`),
-    password: testVariable(`${prefix}_PASSWORD`),
-    options: { captchaToken: CAPTCHA_TOKEN },
-  });
-  assert.equal(error, null, prefix);
-  return [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
-}
 
 async function api(method, path, { as, body, origin = ORIGIN, raw } = {}) {
   const headers = { "content-type": "application/json" };
